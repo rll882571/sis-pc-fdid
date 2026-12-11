@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parecer Técnico Conclusivo NATEC | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <%- include('../partials/header') %>
+
+  <div class="app-wrapper">
+    <%- include('../partials/sidebar', { ativo: 'auditoria' }) %>
+
+    <main class="main-content">
+      <%
+        const fmtMoeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      %>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Minuta de Parecer Técnico Conclusivo — NATEC / FDID</h2>
+          <button type="button" class="btn btn-secundario btn-sm no-print" onclick="window.print()">
+            Imprimir / Salvar PDF
+          </button>
+        </div>
+
+        <div style="margin-bottom: 18px; line-height: 1.7;">
+          <p><strong>PROCESSO / TERMO DE FOMENTO:</strong> <%= prestacao.processo_numero || prestacao.termo_numero %></p>
+          <p><strong>ENTIDADE CONVENENTE (OSC):</strong> <%= prestacao.osc_nome %> — CNPJ: <%= prestacao.osc_cnpj %></p>
+          <p><strong>PROJETO:</strong> <%= prestacao.titulo_projeto %></p>
+          <p><strong>OBJETO DA ANÁLISE:</strong> Prestação de Contas da <%= prestacao.numero_parcela %>ª Parcela (<%= prestacao.tipo_prestacao %>)</p>
+          <p><strong>DATA DE EMISSÃO:</strong> <%= dataEmissao %></p>
+        </div>
+
+        <h3 style="font-size: 14px; color: var(--mpce-verde-escuro); margin-bottom: 10px;">
+          1. DEMONSTRATIVO FINANCEIRO AUDITADO
+        </h3>
+
+        <table class="tabela-fdid" style="margin-bottom: 20px;">
+          <tbody>
+            <tr>
+              <td>Valor Global do Projeto</td>
+              <td><strong><%= fmtMoeda(resumoFinanceiro.valorGlobalProjeto) %></strong></td>
+            </tr>
+            <tr>
+              <td>Valor Repassado na <%= prestacao.numero_parcela %>ª Parcela (<%= resumoFinanceiro.percentualRepasseGlobal %>%)</td>
+              <td><strong><%= fmtMoeda(resumoFinanceiro.valorRepassadoParcela) %></strong></td>
+            </tr>
+            <tr>
+              <td>Rendimentos de Aplicação Financeira</td>
+              <td><%= fmtMoeda(resumoFinanceiro.rendimentosAplicacao) %></td>
+            </tr>
+            <tr>
+              <td>Total Executado Auditado (<%= resumoFinanceiro.percentualExecucaoParcela %>% da parcela)</td>
+              <td><strong><%= fmtMoeda(resumoFinanceiro.totalExecutado) %></strong> (Capital: <%= fmtMoeda(resumoFinanceiro.totalCapital) %> | Corrente: <%= fmtMoeda(resumoFinanceiro.totalCorrente) %>)</td>
+            </tr>
+            <tr>
+              <td>Despesas Glosadas</td>
+              <td style="color: <%= resumoFinanceiro.totalGlosado > 0 ? '#b91c1c' : '#116944' %>;">
+                <strong><%= fmtMoeda(resumoFinanceiro.totalGlosado) %></strong>
+              </td>
+            </tr>
+            <tr>
+              <td>Saldo Final Conciliado (Recebido + Rendimentos - Executado)</td>
+              <td><strong><%= fmtMoeda(resumoFinanceiro.saldoCalculadoSistema) %></strong></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="font-size: 14px; color: var(--mpce-verde-escuro); margin-bottom: 10px;">
+          2. FUNDAMENTAÇÃO E CONCLUSÃO TÉCNICA
+        </h3>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="texto_conclusao">Texto do Parecer Técnico</label>
+          <textarea id="texto_conclusao" rows="6" class="form-control">Após análise documental e conciliação bancária dos comprovantes apresentados pela entidade <%= prestacao.osc_nome %> referentes à <%= prestacao.numero_parcela %>ª parcela do Termo de Fomento nº <%= prestacao.termo_numero %>, verifica-se que os recursos foram aplicados em consonância com o Plano de Trabalho aprovado e com as normas do Manual de Prestação de Contas do FDID/MPCE, atingindo execução financeira de <%= resumoFinanceiro.percentualExecucaoParcela %>% da parcela. Diante do exposto, manifesta-se pela APROVAÇÃO da presente prestação de contas e encaminhamento ao Conselho Estadual Gestor (CEG/FDID) para deliberação.</textarea>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 18px;">
+          <label for="ressalvas">Ressalvas ou Recomendações (opcional — preencher apenas se houver ressalvas)</label>
+          <textarea id="ressalvas" rows="2" class="form-control" placeholder="Deixe em branco caso a aprovação seja plena, sem ressalvas."></textarea>
+        </div>
+
+        <div class="barra-acoes-rodape no-print">
+          <a href="/natec/auditoria/<%= prestacao.id %>" class="btn btn-secundario">
+            &larr; Voltar para Conferência
+          </a>
+
+          <button type="button" class="btn btn-primario" onclick="aprovarParecer('<%= prestacao.id %>')">
+            &#10003; Aprovar Parecer e Encaminhar para CEG/FDID
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <%- include('../partials/footer') %>
+
+  <script>
+    async function aprovarParecer(prestacaoId) {
+      const textoConclusao = document.getElementById('texto_conclusao')?.value || '';
+      const ressalvas = document.getElementById('ressalvas')?.value || '';
+
+      if (!textoConclusao.trim()) {
+        alert('O texto da conclusão técnica não pode ficar vazio.');
+        return;
+      }
+
+      if (!confirm('Confirma a assinatura do Parecer Técnico e encaminhamento dos autos ao CEG/FDID?')) {
+        return;
+      }
+
+      const res = await fetch(`/natec/auditoria/${prestacaoId}/aprovar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto_conclusao: textoConclusao, ressalvas })
+      });
+
+      const data = await res.json();
+      alert(data.mensagem);
+      if (data.sucesso) {
+        window.location.href = `/natec/auditoria/${prestacaoId}`;
+      }
+    }
+  </script>
+</body>
+</html>

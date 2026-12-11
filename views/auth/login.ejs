@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acesso ao Sistema | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <div class="login-header">
+      <div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 8px;">
+        <span style="background: var(--mpce-verde-escuro); color: #fff; font-weight: 700; padding: 6px 10px; border-radius: 6px; font-size: 13px;">
+          MPCE | FDID
+        </span>
+      </div>
+      <h2>Sistema de Prestação de Contas</h2>
+      <p>Fundo de Defesa dos Direitos Difusos do Estado do Ceará</p>
+    </div>
+
+    <% if (erro && erro.length > 0) { %>
+      <div class="badge-doc badge-glosa" style="display: block; padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px;">
+        <%= Array.isArray(erro) ? erro[0] : erro %>
+      </div>
+    <% } %>
+
+    <% if (sucesso && sucesso.length > 0) { %>
+      <div class="badge-doc badge-ok" style="display: block; padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px;">
+        <%= Array.isArray(sucesso) ? sucesso[0] : sucesso %>
+      </div>
+    <% } %>
+
+    <form action="/auth/login" method="POST">
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label for="login">CPF, CNPJ ou E-mail Institucional</label>
+        <input
+          type="text"
+          id="login"
+          name="login"
+          class="form-control"
+          placeholder="Ex: 10.965.634/0001-32 ou usuario@dominio.com"
+          required
+          autofocus
+        />
+      </div>
+
+      <div class="form-group" style="margin-bottom: 18px;">
+        <label for="senha">Senha de Acesso</label>
+        <input
+          type="password"
+          id="senha"
+          name="senha"
+          class="form-control"
+          placeholder="Digite sua senha"
+          required
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primario" style="width: 100%; padding: 10px;">
+        Entrar no Sistema
+      </button>
+    </form>
+
+    <div class="login-footer-links">
+      <a href="/auth/esqueci-senha">Esqueci minha senha</a>
+      <span style="color: var(--texto-secundario);">Portal OSC &amp; NATEC</span>
+    </div>
+
+    <div style="margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--cinza-borda); font-size: 11.5px; color: var(--texto-secundario); text-align: center;">
+      Dúvidas técnicas: <strong>fdid@mpce.mp.br</strong>
+    </div>
+  </main>
+</body>
+</html>

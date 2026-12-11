@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resumo e Envio Final | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <%- include('../partials/header') %>
+
+  <div class="barra-contexto-projeto">
+    <span><strong>Projeto:</strong> <%= prestacao.titulo_projeto %> (Termo nº <%= prestacao.termo_numero %>)</span>
+    <span><strong>Parcela:</strong> <%= prestacao.numero_parcela %>ª Parcela</span>
+  </div>
+
+  <div class="app-wrapper">
+    <%- include('../partials/sidebar', { ativo: 'resumo-envio', prestacaoId: prestacao.id }) %>
+
+    <main class="main-content">
+      <%
+        const fmtMoeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      %>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Checklist Automático Pré-Envio ao FDID / MPCE</h2>
+          <span class="badge-doc <%= prontoParaEnvio ? 'badge-ok' : 'badge-glosa' %>">
+            <%= prontoParaEnvio ? '✓ 100% Apto para Envio' : '✕ Pendências Identificadas' %>
+          </span>
+        </div>
+
+        <% if (pendencias && pendencias.length > 0) { %>
+          <div class="badge-doc badge-glosa" style="display: block; padding: 14px; margin-bottom: 18px;">
+            <strong>Corrija os seguintes itens antes de submeter a prestação de contas:</strong>
+            <ul style="margin-top: 8px; margin-left: 20px; font-weight: 400;">
+              <% pendencias.forEach(p => { %>
+                <li style="margin-bottom: 4px;"><%= p %></li>
+              <% }) %>
+            </ul>
+          </div>
+        <% } else { %>
+          <div class="alerta-economia" style="margin-bottom: 18px;">
+            ✓ Todos os comprovantes obrigatórios (3 cotações, notas fiscais, comprovantes bancários, 5 certidões negativas e conciliação bancária) estão completos e validados.
+          </div>
+        <% } %>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-titulo">Valor Repassado</span>
+            <span class="kpi-valor verde"><%= fmtMoeda(resumoParcela.valorRepassado) %></span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-titulo">Total Executado</span>
+            <span class="kpi-valor"><%= fmtMoeda(resumoParcela.totalExecutado) %></span>
+            <span class="kpi-subtexto">Capital: <%= fmtMoeda(resumoParcela.totalCapital) %> | Corrente: <%= fmtMoeda(resumoParcela.totalCorrente) %></span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-titulo">Rendimentos Financeiros</span>
+            <span class="kpi-valor"><%= fmtMoeda(conciliacao?.rendimentos_financeiros || 0) %></span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-titulo">Saldo em Conta</span>
+            <span class="kpi-valor"><%= fmtMoeda(conciliacao?.saldo_extrato_final || 0) %></span>
+          </div>
+        </div>
+
+        <h3 style="font-size: 14px; color: var(--mpce-verde-escuro); margin-bottom: 10px;">
+          Anexos Oficiais Gerados Automaticamente (Prontos para Conferência)
+        </h3>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+          <a href="/prestacao/<%= prestacao.id %>/anexo-ii" target="_blank" class="btn btn-secundario">
+            Visualizar Anexo II (Relação de Pagamentos)
+          </a>
+          <a href="/prestacao/<%= prestacao.id %>/anexo-iv" target="_blank" class="btn btn-secundario">
+            Visualizar Anexo IV (Relação de Bens)
+          </a>
+          <a href="/prestacao/<%= prestacao.id %>/anexo-v" target="_blank" class="btn btn-secundario">
+            Visualizar Anexo V (Conciliação Bancária)
+          </a>
+          <a href="/prestacao/<%= prestacao.id %>/mapa-dossie" target="_blank" class="btn btn-secundario">
+            Verificar Árvore de Pastas (Manual FDID)
+          </a>
+        </div>
+
+        <div class="barra-acoes-rodape">
+          <a href="/osc/prestacao/<%= prestacao.id %>/conciliacao" class="btn btn-secundario">
+            &larr; Voltar para Conciliação
+          </a>
+
+          <button
+            type="button"
+            class="btn btn-primario"
+            <%= !prontoParaEnvio ? 'disabled style="opacity: 0.55; cursor: not-allowed;"' : '' %>
+            onclick="SispcApp.submeterPrestacaoFDID('<%= prestacao.id %>')"
+          >
+            &#10148; Enviar Prestação de Contas ao FDID/MPCE
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <%- include('../partials/footer') %>
+</body>
+</html>

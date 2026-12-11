@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análise de Dossiê do Item | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <%- include('../partials/header') %>
+
+  <div class="app-wrapper">
+    <%- include('../partials/sidebar', { ativo: 'auditoria' }) %>
+
+    <main class="main-content">
+      <%
+        const fmtMoeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const fmtData = (d) => d ? new Date(d).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '-';
+        const mapaAnexos = {};
+        (item.anexos || []).forEach(a => { mapaAnexos[a.tipo_anexo] = a; });
+      %>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Auditoria Individualizada de Despesa — <%= item.descricao_item %></h2>
+          <a href="/natec/auditoria/<%= item.prestacao_id %>" class="btn btn-secundario btn-sm">
+            &larr; Voltar ao Painel da Parcela
+          </a>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <strong>Credor / Fornecedor:</strong><br />
+            <%= item.credor_nome %> (<%= item.credor_cpf_cnpj || 'N/I' %>)
+          </div>
+          <div>
+            <strong>Documento Fiscal:</strong><br />
+            <%= item.tipo_documento %> nº <%= item.numero_documento %> — Emissão: <%= fmtData(item.data_emissao) %>
+          </div>
+          <div>
+            <strong>Pagamento:</strong><br />
+            <%= item.forma_pagamento %> em <%= fmtData(item.data_pagamento) %>
+          </div>
+          <div>
+            <strong>Valores:</strong><br />
+            Bruto: <%= fmtMoeda(item.valor_bruto) %> | ISS Retido: <%= fmtMoeda(item.valor_iss_retido) %> | <strong>Pago: <%= fmtMoeda(item.valor_pago) %></strong>
+          </div>
+        </div>
+
+        <% if (item.motivo_glosa) { %>
+          <div class="badge-doc badge-glosa" style="display: block; padding: 10px 14px; margin-top: 10px;">
+            <strong>Motivo da Glosa Registrada:</strong> <%= item.motivo_glosa %>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="workspace-duas-colunas">
+        <!-- GAVETAS DE DOCUMENTOS ENVIADOS PELA OSC -->
+        <section class="card">
+          <div class="card-header">
+            <h3>Conferência do Dossiê Documental</h3>
+            <a href="/prestacao/item/<%= item.id %>/anexo-iii" target="_blank" class="btn btn-secundario btn-sm">
+              Capa Anexo III
+            </a>
+          </div>
+
+          <%
+            const gavetas = [
+              { chave: 'cotacao_1', titulo: 'Cotação 1 (Pesquisa de Preços)' },
+              { chave: 'cotacao_2', titulo: 'Cotação 2 (Pesquisa de Preços)' },
+              { chave: 'cotacao_3', titulo: 'Cotação 3 (Pesquisa de Preços)' },
+              { chave: 'nota_fiscal', titulo: 'Documento Fiscal (NF-e / NFS-e / DANFE)' },
+              { chave: 'comprovante_pagamento', titulo: 'Comprovante Bancário de Pagamento' },
+              { chave: 'certidao_federal', titulo: 'Certidão Negativa Federal (União)' },
+              { chave: 'certidao_estadual', titulo: 'Certidão Negativa Estadual (SEFAZ)' },
+              { chave: 'certidao_municipal', titulo: 'Certidão Negativa Municipal' },
+              { chave: 'certidao_fgts', titulo: 'Certificado de Regularidade do FGTS' },
+              { chave: 'certidao_cndt', titulo: 'Certidão Negativa de Débitos Trabalhistas (CNDT)' },
+              { chave: 'evidencia_execucao', titulo: 'Comprovação de Execução Física (Fotos / Relatório)' }
+            ];
+          %>
+
+          <% gavetas.forEach(g => { const doc = mapaAnexos[g.chave]; %>
+            <div class="linha-cotacao-individual">
+              <div class="cotacao-info-simples">
+                <span class="badge-doc <%= doc ? 'badge-ok' : 'badge-pendente' %>">
+                  <%= doc ? '✓' : '!' %>
+                </span>
+                <div>
+                  <strong><%= g.titulo %></strong>
+                  <% if (doc) { %>
+                    <div style="font-size: 12px; color: var(--texto-secundario);">
+                      Ficheiro: <%= doc.nome_original %>
+                      <% if (doc.valor_cotacao) { %> | Valor: <strong><%= fmtMoeda(doc.valor_cotacao) %></strong><% } %>
+                      <% if (doc.data_validade) { %> | Validade: <%= fmtData(doc.data_validade) %><% } %>
+                    </div>
+                  <% } else { %>
+                    <div style="font-size: 12px; color: var(--mpce-amarelo);">Documento não anexado</div>
+                  <% } %>
+                </div>
+              </div>
+
+              <% if (doc && doc.caminho_arquivo) { %>
+                <a href="/<%= doc.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">
+                  Visualizar PDF/Img
+                </a>
+              <% } %>
+            </div>
+          <% }) %>
+        </section>
+
+        <!-- CHAT DE DILIGÊNCIA CONTEXTUAL DO ITEM -->
+        <aside class="card" id="chat-diligencia">
+          <div class="card-header">
+            <h3>Diligências &amp; Apontamentos</h3>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto; margin-bottom: 14px;">
+            <% if (!mensagens || mensagens.length === 0) { %>
+              <p style="font-size: 12.5px; color: var(--texto-secundario);">
+                Nenhum apontamento registado para este item.
+              </p>
+            <% } else { %>
+              <% mensagens.forEach(m => { %>
+                <div class="caixa-diligencia-nota" style="border-left-color: <%= m.autor_perfil === 'NATEC' ? '#b91c1c' : '#116944' %>;">
+                  <strong><%= m.autor_nome %> (<%= m.autor_perfil %>)</strong>
+                  <p style="margin: 4px 0;"><%= m.texto %></p>
+                  <span style="font-size: 11px; color: var(--texto-secundario);">
+                    <%= new Date(m.criado_em).toLocaleString('pt-BR') %>
+                  </span>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label for="texto_nova_diligencia">Registrar apontamento ou orientação</label>
+            <textarea
+              id="texto_nova_diligencia"
+              rows="3"
+              class="form-control"
+              placeholder="Ex: Certidão FGTS vencida na data do pagamento. Favor anexar certidão vigente à época."
+            ></textarea>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-primario"
+            style="width: 100%;"
+            onclick="SispcApp.registrarMensagemDiligencia('<%= item.id %>', 'DILIGENCIA')"
+          >
+            Registrar Mensagem no Dossiê
+          </button>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <%- include('../partials/footer') %>
+</body>
+</html>

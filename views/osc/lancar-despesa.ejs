@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plano de Trabalho, Termo de Referência e Comprovantes | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/plano-trabalho-a4.css" />
+</head>
+<body>
+  <%- include('../partials/header') %>
+
+  <div class="barra-contexto-projeto">
+    <span><strong>Projeto:</strong> <%= prestacao.titulo_projeto %> (Termo nº <%= prestacao.termo_numero %>)</span>
+    <span><strong>Parcela:</strong> <%= prestacao.numero_parcela %>ª Parcela</span>
+    <span><strong>Conta Corrente:</strong> <%= prestacao.banco_nome %> Ag. <%= prestacao.banco_agencia %> CC. <%= prestacao.banco_conta %></span>
+    <span class="badge-doc badge-pendente" style="margin-left: auto;">Status: <%= prestacao.status %></span>
+  </div>
+
+  <div class="app-wrapper">
+    <%- include('../partials/sidebar', { ativo: 'despesas', prestacaoId: prestacao.id }) %>
+
+    <main class="main-content">
+      <%
+        const fmtMoeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const fmtDataInput = (d) => d ? new Date(d).toISOString().split('T')[0] : '';
+        const mapaAnexos = {};
+        if (despesaAtual && despesaAtual.anexos) {
+          despesaAtual.anexos.forEach(a => { mapaAnexos[a.tipo_anexo] = a; });
+        }
+      %>
+
+      <div class="workspace-duas-colunas">
+        <!-- COLUNA ESQUERDA: FOLHA ANEXO 2 + FOLHA ANEXO 3 + GAVETAS DEDICADAS DE UPLOAD -->
+        <div>
+          <!-- FOLHA A4: ANEXO 2 - PLANO DE TRABALHO DO PROJETO -->
+          <div class="a4-page">
+            <header class="document-header">
+              <p>MINISTÉRIO PÚBLICO DO ESTADO DO CEARÁ</p>
+              <p>FUNDO DE DEFESA DOS DIREITOS DIFUSOS</p>
+              <p>CONSELHO ESTADUAL GESTOR</p>
+              <p class="sub-header">CEG/FDID</p>
+            </header>
+
+            <section class="title-section">
+              <h1>ANEXO 2</h1>
+              <h2>PLANO DE TRABALHO DO PROJETO</h2>
+            </section>
+
+            <section class="form-section">
+              <h3>1- SOBRE A ENTIDADE PROPONENTE</h3>
+
+              <div class="form-grid">
+                <div class="cell col-8">
+                  <label>Órgão/ Entidade Proponente</label>
+                  <input type="text" id="prop-entidade">
+                </div>
+                <div class="cell col-4">
+                  <label>CNPJ</label>
+                  <input type="text" id="prop-cnpj" class="cnpj-input" placeholder="00.000.000/0000-00" maxlength="18">
+                </div>
+
+                <div class="cell col-12">
+                  <label>Endereço</label>
+                  <input type="text" id="prop-endereco">
+                </div>
+
+                <div class="cell col-3">
+                  <label>Cidade</label>
+                  <input type="text" id="prop-cidade">
+                </div>
+                <div class="cell col-1">
+                  <label>UF</label>
+                  <input type="text" id="prop-uf" value="CE" readonly class="center-text" style="background-color: #f0f0f0; font-weight: bold;">
+                </div>
+                <div class="cell col-2">
+                  <label>CEP</label>
+                  <input type="text" id="prop-cep" class="cep-input" placeholder="00000-000" maxlength="9">
+                </div>
+                <div class="cell col-2">
+                  <label>DDD/Telefone</label>
+                  <input type="text" id="prop-telefone">
+                </div>
+                <div class="cell col-4">
+                  <label>E-mail</label>
+                  <input type="email" id="prop-email">
+                </div>
+
+                <div class="cell col-9">
+                  <label>Nome do Responsável pela Entidade</label>
+                  <input type="text" id="resp-nome">
+                </div>
+                <div class="cell col-3">
+                  <label>CPF</label>
+                  <input type="text" id="resp-cpf" class="cpf-input" placeholder="000.000.000-00" maxlength="14">
+                </div>
+
+                <div class="cell col-3">
+                  <label>CI/Órgão Exp.</label>
+                  <input type="text" id="resp-ci">
+                </div>
+                <div class="cell col-3">
+                  <label>Cargo</label>
+                  <input type="text" id="resp-cargo">
+                </div>
+                <div class="cell col-3">
+                  <label>Função</label>
+                  <input type="text" id="resp-funcao">
+                </div>
+                <div class="cell col-3">
+                  <label>Matrícula</label>
+                  <input type="text" id="resp-matricula">
+                </div>
+
+                <div class="cell col-9">
+                  <label>Endereço (Residencial)</label>
+                  <input type="text" id="resp-endereco-res">
+                </div>
+                <div class="cell col-3">
+                  <label>CEP</label>
+                  <input type="text" id="resp-cep-res" class="cep-input" placeholder="00000-000" maxlength="9">
+                </div>
+
+                <div class="cell col-8">
+                  <label>Coordenador(a) do Projeto:</label>
+                  <input type="text" id="coord-nome">
+                </div>
+                <div class="cell col-4">
+                  <label>CPF</label>
+                  <input type="text" id="coord-cpf" class="cpf-input" placeholder="000.000.000-00" maxlength="14">
+                </div>
+
+                <div class="cell col-6">
+                  <label>E-mail:</label>
+                  <input type="email" id="coord-email">
+                </div>
+                <div class="cell col-6">
+                  <label>Fone/fax:</label>
+                  <input type="text" id="coord-fone">
+                </div>
+
+                <div class="cell col-6">
+                  <label>Data:</label>
+                  <input type="date" id="prop-data">
+                </div>
+                <div class="cell col-6" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                  <label>Assinatura:</label>
+                  <div style="border-bottom: 1px solid #000; margin-top: 25px; height: 1px;"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3>2- IDENTIFICAÇÃO DA ENTIDADE EXECUTORA NÃO CELEBRANTE DA PARCERIA</h3>
+
+              <div class="form-grid">
+                <div class="cell col-6">
+                  <label>Entidade Executora:</label>
+                  <input type="text" id="exec-entidade">
+                </div>
+                <div class="cell col-3">
+                  <label>CNPJ</label>
+                  <input type="text" id="exec-cnpj" class="cnpj-input" placeholder="00.000.000/0000-00" maxlength="18">
+                </div>
+                <div class="cell col-3">
+                  <label>Fone/fax:</label>
+                  <input type="text" id="exec-fone">
+                </div>
+
+                <div class="cell col-9">
+                  <label>Representante Legal:</label>
+                  <input type="text" id="exec-rep-nome">
+                </div>
+                <div class="cell col-3">
+                  <label>CPF</label>
+                  <input type="text" id="exec-rep-cpf" class="cpf-input" placeholder="000.000.000-00" maxlength="14">
+                </div>
+
+                <div class="cell col-6">
+                  <label>Cargo:</label>
+                  <input type="text" id="exec-rep-cargo">
+                </div>
+                <div class="cell col-6">
+                  <label>Função:</label>
+                  <input type="text" id="exec-rep-funcao">
+                </div>
+
+                <div class="cell col-6">
+                  <label>Endereço residencial:</label>
+                  <input type="text" id="exec-rep-endereco">
+                </div>
+                <div class="cell col-3">
+                  <label>CEP</label>
+                  <input type="text" id="exec-rep-cep" class="cep-input" placeholder="00000-000" maxlength="9">
+                </div>
+                <div class="cell col-3">
+                  <label>Fone/fax:</label>
+                  <input type="text" id="exec-rep-fone">
+                </div>
+
+                <div class="cell col-6">
+                  <div class="checkbox-group">
+                    <label class="check-item"><input type="checkbox" id="exec-tipo-fed"> Fed.</label>
+                    <label class="check-item"><input type="checkbox" id="exec-tipo-est"> Est.</label>
+                    <label class="check-item"><input type="checkbox" id="exec-tipo-mun"> Mun.</label>
+                    <label class="check-item"><input type="checkbox" id="exec-tipo-ong"> ONG</label>
+                    <label class="check-item"><input type="checkbox" id="exec-tipo-outros"> Outros</label>
+                  </div>
+                </div>
+                <div class="cell col-6">
+                  <label>E-mail:</label>
+                  <input type="email" id="exec-email">
+                </div>
+
+                <div class="cell col-12">
+                  <label>Natureza da Participação:</label>
+                  <input type="text" id="exec-natureza">
+                </div>
+
+                <div class="cell col-12">
+                  <label>Outras Fontes:</label>
+                  <input type="text" id="exec-outras-fontes">
+                </div>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3>3- ORÇAMENTO</h3>
+              <h4>3.1- RESUMO</h4>
+
+              <div class="budget-grid">
+                <div class="budget-row header-row">
+                  <span class="label">3.1 – CONCEDENTE/VALOR</span>
+                  <div class="value-input">R$: <input type="text" id="resumo-concedente" class="money-input-budget bold-text" readonly placeholder="0,00"></div>
+                </div>
+                <div class="budget-row">
+                  <span class="label">Despesas Correntes:</span>
+                  <div class="value-input">R$: <input type="text" class="money-input-budget" placeholder="0,00"></div>
+                </div>
+                <div class="budget-row">
+                  <span class="label">Despesas de Capital:</span>
+                  <div class="value-input">R$: <input type="text" class="money-input-budget" placeholder="0,00"></div>
+                </div>
+
+                <div class="budget-row header-row">
+                  <span class="label">3.2 – PROPONENTE/VALOR (opcional)</span>
+                  <div class="value-input">R$: <input type="text" id="resumo-proponente" class="money-input-budget bold-text" readonly placeholder="0,00"></div>
+                </div>
+                <div class="budget-row">
+                  <span class="label">Recursos Financeiros (C1)</span>
+                  <div class="value-input">R$: <input type="text" class="money-input-budget" placeholder="0,00"></div>
+                </div>
+                <div class="budget-row">
+                  <span class="label">Bens e Serviços economicamente mensuráveis (C2)</span>
+                  <div class="value-input">R$: <input type="text" class="money-input-budget" placeholder="0,00"></div>
+                </div>
+
+                <div class="budget-row total-row">
+                  <span class="label">3.3 – VALOR TOTAL DO PROJETO (3.1+3.2):</span>
+                  <div class="value-input">R$: <input type="text" id="resumo-total-projeto" readonly placeholder="0,00"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3>4- CRONOGRAMA</h3>
+              <h4>4.1- CRONOGRAMA DE EXECUÇÃO (META, ETAPA OU FASE)</h4>
+
+              <table class="dynamic-table" id="cronograma-table">
+                <thead>
+                  <tr>
+                    <th rowspan="2">Meta</th>
+                    <th rowspan="2">Etapa Fase</th>
+                    <th rowspan="2">Descrição</th>
+                    <th colspan="2">Indicador Físico</th>
+                    <th colspan="2">Duração</th>
+                    <th rowspan="2" class="no-print coluna-acoes">Ações</th>
+                  </tr>
+                  <tr>
+                    <th>Unidade</th>
+                    <th>Qtd</th>
+                    <th>Início</th>
+                    <th>Término</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><div class="editable" contenteditable="true"></div></td>
+                    <td><div class="editable" contenteditable="true"></div></td>
+                    <td><div class="editable" contenteditable="true"></div></td>
+                    <td><input type="text"></td>
+                    <td><input type="text"></td>
+                    <td><input type="text"></td>
+                    <td><input type="text"></td>
+                    <td class="no-print coluna-acoes">
+                      <button type="button" class="btn-remove" onclick="removeRow(this)">×</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="table-actions no-print">
+                <button type="button" id="add-row-btn" onclick="addRow()">+ Adicionar Nova Linha</button>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h4>4.2- CRONOGRAMA DE DESEMBOLSO DO CONCEDENTE</h4>
+
+              <table class="static-table">
+                <thead>
+                  <tr>
+                    <th>Despesa</th>
+                    <th>Meta</th>
+                    <th>MÊS 01</th>
+                    <th>MÊS 02</th>
+                    <th>MÊS 03</th>
+                    <th>MÊS 04</th>
+                    <th>MÊS 05</th>
+                    <th>MÊS 06</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Corrente</td>
+                    <td><div class="editable" contenteditable="true"></div></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                  </tr>
+                  <tr>
+                    <td>Capital</td>
+                    <td><div class="editable" contenteditable="true"></div></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <table class="static-table" style="margin-top: 10px;">
+                <thead>
+                  <tr>
+                    <th>Despesa</th>
+                    <th>Meta</th>
+                    <th>MÊS 07</th>
+                    <th>MÊS 08</th>
+                    <th>MÊS 09</th>
+                    <th>MÊS 10</th>
+                    <th>MÊS 11</th>
+                    <th>MÊS 12</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Corrente</td>
+                    <td><div class="editable" contenteditable="true"></div></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                  </tr>
+                  <tr>
+                    <td>Capital</td>
+                    <td><div class="editable" contenteditable="true"></div></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="form-section">
+              <h4>4.3- CRONOGRAMA DE DESEMBOLSO DA CONTRAPARTIDA (somente para Órgãos Públicos)</h4>
+
+              <table class="static-table">
+                <thead>
+                  <tr>
+                    <th>Despesa</th>
+                    <th>Meta</th>
+                    <th>MÊS 01</th>
+                    <th>MÊS 02</th>
+                    <th>MÊS 03</th>
+                    <th>MÊS 04</th>
+                    <th>MÊS 05</th>
+                    <th>MÊS 06</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Corrente</td>
+                    <td><input type="text"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                  </tr>
+                  <tr>
+                    <td>Capital</td>
+                    <td><input type="text"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <table class="static-table" style="margin-top: 10px;">
+                <thead>
+                  <tr>
+                    <th>Despesa</th>
+                    <th>Meta</th>
+                    <th>MÊS 07</th>
+                    <th>MÊS 08</th>
+                    <th>MÊS 09</th>
+                    <th>MÊS 10</th>
+                    <th>MÊS 11</th>
+                    <th>MÊS 12</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Corrente</td>
+                    <td><input type="text"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                  </tr>
+                  <tr>
+                    <td>Capital</td>
+                    <td><input type="text"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                    <td><input type="text" placeholder="R$ 0,00"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="form-section">
+              <h3>5- DETALHAMENTO DAS DESPESAS</h3>
+
+              <table class="dynamic-table" id="tabela-despesas-unica">
+                <thead>
+                  <tr class="gray-header">
+                    <th colspan="3">Descrição</th>
+                    <th colspan="2">Indicador Físico</th>
+                    <th colspan="2">Indicador Financeiro (R$)</th>
+                  </tr>
+                  <tr class="gray-header">
+                    <th>Código</th>
+                    <th>Especificação</th>
+                    <th>Unidade</th>
+                    <th>Quantidade</th>
+                    <th>Total</th>
+                    <th>Concedente</th>
+                    <th>Proponente</th>
+                  </tr>
+                </thead>
+                <tbody>
+                </tbody>
+                <tfoot>
+                  <tr class="subtotal-row">
+                    <td colspan="4" style="text-align: right; font-weight: bold;">TOTAL DESPESAS CORRENTES (5.1):</td>
+                    <td><input type="text" id="total-corrente-geral" value="0,00" readonly></td>
+                    <td><input type="text" id="total-corrente-conced" value="0,00" readonly></td>
+                    <td><input type="text" id="total-corrente-propon" value="0,00" readonly></td>
+                    <td class="no-print coluna-acoes"></td>
+                  </tr>
+                  <tr class="subtotal-row">
+                    <td colspan="4" style="text-align: right; font-weight: bold;">TOTAL DESPESAS DE CAPITAL (5.2):</td>
+                    <td><input type="text" id="total-capital-geral" value="0,00" readonly></td>
+                    <td><input type="text" id="total-capital-conced" value="0,00" readonly></td>
+                    <td><input type="text" id="total-capital-propon" value="0,00" readonly></td>
+                    <td class="no-print"></td>
+                  </tr>
+                  <tr class="total-geral-final">
+                    <td colspan="4" style="text-align: right; font-weight: bold; background-color: #eee;">TOTAL GERAL DO PROJETO (5.1 + 5.2):</td>
+                    <td style="background-color: #eee;"><input type="text" id="total-projeto-geral" value="0,00" readonly style="font-weight: bold;"></td>
+                    <td style="background-color: #eee;"><input type="text" id="total-projeto-conced" value="0,00" readonly></td>
+                    <td style="background-color: #eee;"><input type="text" id="total-projeto-propon" value="0,00" readonly></td>
+                    <td class="no-print" style="background-color: #eee;"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div class="table-actions no-print" style="margin-top: 15px; display: flex; gap: 10px;">
+                <button type="button" onclick="addLinhaUnica('corrente')" style="background-color: #0056b3; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">
+                  + Adicionar Despesa Corrente
+                </button>
+                <button type="button" onclick="addLinhaUnica('capital')" style="background-color: #28a745; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">
+                  + Adicionar Despesa de Capital
+                </button>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3>6- DECLARAÇÃO DO REPRESENTANTE LEGAL</h3>
+              <div class="declaration-box">
+                <p>
+                  Declaro, como representante legal, para fins de prova junto ao Conselho Estadual Gestor do Fundo dos Direitos
+                  Difusos – CEG/FDID e à Procuradoria-Geral de Justiça, que não possuo vínculo com Órgãos da Administração
+                  Pública Federal, Estadual e Municipal, para os efeitos e sob as penas de lei.
+                </p>
+              </div>
+
+              <div class="signature-container">
+                <div class="sig-left">
+                  <p>Pede deferimento</p>
+                </div>
+
+                <div class="sig-row">
+                  <div class="sig-field">
+                    <input type="text" placeholder="Fortaleza - CE, ___ de ________ de 2026">
+                    <label>Local e Data</label>
+                  </div>
+
+                  <div class="sig-field">
+                    <div style="border-bottom: 1px solid #000; margin-top: 25px; height: 1px;"></div>
+                    <label>Assinatura / Nome do Representante</label>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- FOLHA A4: ANEXO 3 - TERMO DE REFERÊNCIA DE BENS E/OU SERVIÇOS -->
+          <div class="a4-page folha-termo-referencia">
+            <header class="document-header">
+              <p>MINISTÉRIO PÚBLICO DO ESTADO DO CEARÁ</p>
+              <p>FUNDO DE DEFESA DOS DIREITOS DIFUSOS</p>
+              <p>CONSELHO ESTADUAL GESTOR</p>
+              <p class="sub-header">CEG/FDID</p>
+            </header>
+
+            <section class="title-section">
+              <h1>ANEXO 3</h1>
+              <h2>TERMO DE REFERÊNCIA DE BENS E/OU SERVIÇOS</h2>
+              <p style="font-size: 10px; font-style: italic; margin-top: 4px;">(Preencher 01 termo de referência por equipamento/serviço a ser adquirido/contratado)</p>
+            </section>
+
+            <section class="form-section">
+              <!-- SEÇÃO 1: DISCRIMINAÇÃO E JUSTIFICATIVA -->
+              <div class="form-table-container" style="border: none !important;">
+                <div style="font-weight: bold; font-size: 12px; padding: 6px 0px; text-transform: uppercase; background: #fff;">
+                  1. DISCRIMINAÇÃO E JUSTIFICATIVA DA AQUISIÇÃO DE BENS E/OU SERVIÇO
+                </div>
+
+                <table class="form-table" style="border-top: 1.5px solid #000;">
+                  <tbody>
+                    <tr>
+                      <td colspan="3" class="col-label" style="width: 100%;">
+                        <span class="num">1.1</span> Bens / Serviços:
+                        <textarea class="auto-grow input-table-textarea" rows="1" placeholder="(Exemplo: Aquisição de 01 Notebook para gestão do projeto...)"></textarea>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="col-label" style="width: 33%;">
+                        <span class="num">1.1.1</span> <span class="label-text">(Opcional) Recursos Contrapartida</span>
+                        <div class="currency-line">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text center-text currency-contrapartida" placeholder="0,00">
+                        </div>
+                      </td>
+                      <td class="col-label" style="width: 33%;">
+                        <span class="num">1.1.2</span> <span class="label-text">Recursos FDID:</span>
+                        <div class="currency-line">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text center-text currency-fdid" placeholder="0,00">
+                        </div>
+                      </td>
+                      <td class="col-label" style="width: 34%;">
+                        <span class="num">1.1.3</span> <span class="label-text">Valor Total:</span>
+                        <div class="currency-line">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text center-text currency-total" placeholder="0,00" readonly>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="3" class="col-label">
+                        <span class="num">1.1.4</span> Justificativa da aquisição do bem/serviço:
+                        <textarea class="auto-grow input-table-textarea" rows="3" placeholder="(Explique por que este bem ou serviço é essencial para o desenvolvimento das atividades...)"></textarea>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="3" class="col-label">
+                        <span class="num">1.1.5</span> Utilização do bem/serviço nas atividades/Tempo de uso:
+                        <textarea class="auto-grow input-table-textarea" rows="3" placeholder="(Descreva como será utilizado e por quanto tempo...)"></textarea>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="3" class="table-header-title text-left" style="background-color: #fff; border-top: 1px solid #000; padding: 4px 8px;">
+                        <strong>1.2 - SUBTOTAL</strong>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="col-label" style="background-color: #fff;">
+                        Valor Contrapartida (C1):
+                        <div class="currency-line">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text subtotal-c1" placeholder="0,00" readonly>
+                        </div>
+                      </td>
+                      <td class="col-label" style="background-color: #fff;">
+                        Valor FDID:
+                        <div class="currency-line">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text subtotal-fdid" placeholder="0,00" readonly>
+                        </div>
+                      </td>
+                      <td class="col-label" style="background-color: #fff;">
+                        Valor Total:
+                        <div class="currency-line">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text subtotal-geral" placeholder="0,00" readonly>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- SEÇÃO 2: ESPECIFICAÇÃO TÉCNICA -->
+              <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
+                <div class="box-title"><span class="num">2</span> ESPECIFICAÇÃO TÉCNICA</div>
+                <p class="box-instruction">Descreva detalhadamente as características técnicas, marcas de referência (se houver), modelo, potência, dimensões ou padrões exigidos para o bem ou serviço.</p>
+                <textarea class="auto-grow input-table-textarea" rows="4" placeholder="(Exemplo: Processador i5, 8GB RAM, SSD 256GB, Tela 15.6 polegadas...)"></textarea>
+              </div>
+
+              <!-- SEÇÃO 3: REFERÊNCIA DE META E ETAPA NO PROJETO -->
+              <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
+                <div class="box-title"><span class="num">3</span> REFERÊNCIA DE META E ETAPA NO PROJETO</div>
+                <p class="box-instruction">Indique a qual meta, resultado esperado ou etapa do projeto esta aquisição está vinculada.</p>
+                <textarea class="auto-grow input-table-textarea" rows="3" placeholder="(Exemplo: Vinculado ao Objetivo Específico 1, Resultado Esperado 2...)"></textarea>
+              </div>
+
+              <!-- SEÇÃO 4: APLICAÇÃO DO BEM/SERVIÇO -->
+              <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
+                <div class="box-title"><span class="num">4</span> APLICAÇÃO DO BEM/SERVIÇO NO PROJETO E APÓS VIGÊNCIA DO INSTRUMENTO LEGAL</div>
+                <p class="box-instruction">Explique a forma de aplicação durante a execução e qual será o destino/utilização do bem após o encerramento do projeto.</p>
+                <textarea class="auto-grow input-table-textarea" rows="4" placeholder="(Exemplo: O equipamento continuará sendo utilizado pela associação nas atividades comunitárias...)"></textarea>
+              </div>
+
+              <!-- SEÇÃO 5: METODOLOGIA -->
+              <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
+                <div class="box-title"><span class="num">5</span> METODOLOGIA</div>
+                <p class="box-instruction">Descreva a metodologia de seleção, cotação de preços ou forma de contratação/aquisição adotada.</p>
+                <textarea class="auto-grow input-table-textarea" rows="4" placeholder="(Exemplo: Serão realizadas pelo menos 3 cotações de preços no mercado local...)"></textarea>
+              </div>
+
+              <!-- SEÇÃO 6: RESPONSÁVEL PELO BEM/SERVIÇO -->
+              <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
+                <div class="box-title"><span class="num">6</span> RESPONSÁVEL PELO BEM/SERVIÇO</div>
+                <p class="box-instruction">Indique o nome, cargo e contato do responsável direto pela guarda, controle e gestão deste bem/serviço.</p>
+                <textarea class="auto-grow input-table-textarea" rows="3" placeholder="(Exemplo: João da Silva - Coordenador Administrativo...)"></textarea>
+              </div>
+
+              <!-- SEÇÃO 7: ORÇAMENTO DETALHADO -->
+              <div class="form-table-container" style="margin-top: 20px;">
+                <div class="table-header-title text-left" style="padding-left: 8px;">7. ORÇAMENTO DETALHADO (preços praticados no mercado)</div>
+
+                <table class="form-table budget-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 8%; text-align: center;">Nº</th>
+                      <th style="width: 37%;">Empresa (nome)</th>
+                      <th style="width: 20%; text-align: center;">CNPJ</th>
+                      <th style="width: 17%; text-align: center;">Telefone</th>
+                      <th style="width: 18%; text-align: center;">Cotação (R$)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="text-center bold-text">1</td>
+                      <td><input type="text" class="input-table-clean" placeholder="Nome da empresa 1..."></td>
+                      <td><input type="text" class="input-table-clean center-text cnpj-input" maxlength="18" placeholder="00.000.000/0000-00"></td>
+                      <td><input type="text" class="input-table-clean center-text" placeholder="(00) 0000-0000"></td>
+                      <td>
+                        <div class="currency-line" style="justify-content: center;">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text currency-cotacao" placeholder="0,00" style="width: 80px;">
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="text-center bold-text">2</td>
+                      <td><input type="text" class="input-table-clean" placeholder="Nome da empresa 2..."></td>
+                      <td><input type="text" class="input-table-clean center-text cnpj-input" maxlength="18" placeholder="00.000.000/0000-00"></td>
+                      <td><input type="text" class="input-table-clean center-text" placeholder="(00) 0000-0000"></td>
+                      <td>
+                        <div class="currency-line" style="justify-content: center;">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text currency-cotacao" placeholder="0,00" style="width: 80px;">
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="text-center bold-text">3</td>
+                      <td><input type="text" class="input-table-clean" placeholder="Nome da empresa 3..."></td>
+                      <td><input type="text" class="input-table-clean center-text cnpj-input" maxlength="18" placeholder="00.000.000/0000-00"></td>
+                      <td><input type="text" class="input-table-clean center-text" placeholder="(00) 0000-0000"></td>
+                      <td>
+                        <div class="currency-line" style="justify-content: center;">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text currency-cotacao" placeholder="0,00" style="width: 80px;">
+                        </div>
+                      </td>
+                    </tr>
+                    <tr class="media-row">
+                      <td colspan="4" class="media-label">
+                        <strong>Média</strong>
+                      </td>
+                      <td class="media-value">
+                        <div class="currency-line" style="justify-content: center;">
+                          <span class="currency-symbol">R$:</span>
+                          <input type="text" class="bold-text currency-media" readonly>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- INSTRUÇÕES PARA PREENCHIMENTO -->
+            <section class="form-section" style="margin-bottom: 10px; font-size: 10.5px; line-height: 1.4;">
+              <div style="font-weight: bold; text-transform: uppercase; margin-bottom: 6px;">
+                INSTRUÇÕES PARA PREENCHIMENTO:
+              </div>
+              <p style="margin: 4px 0; text-align: justify;">
+                O item 1 se presta à apresentação dos bens/serviços a serem adquiridos para realização do projeto.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>1.1. Bens/Serviços.</strong> Discrimine os bens/serviços a serem adquiridos.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>1.1.1 Recursos Contrapartida (C1).</strong> Apresente o valor a ser desembolsado pela instituição na aquisição dos bens/serviços, caso haja.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>1.1.2 Recursos FDID.</strong> Apresente o valor solicitado ao FDID para a aquisição dos bens/serviços.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>1.1.3 Valor Total.</strong> Apresente o valor total dos bens/serviços, os quais deverão ser obtidos através de pesquisa de preços junto ao mercado local.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>1.1.4 Justificativa da aquisição do bem/serviço.</strong> Justifique a necessidade da aquisição dos bens/serviços a serem adquiridos.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>1.1.5 Utilização do bem/serviço nas atividades.</strong> Relacione as atividades e os respectivos períodos de tempo em que os bens/serviços serão utilizados.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>1.2. Subtotal Despesas de Capital - Bens/Serviços.</strong> Apresente a soma dos valores a serem utilizados na aquisição de bens/serviços.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>2. ESPECIFICAÇÃO TÉCNICA.</strong> Explanar, detalhadamente, todas as especificações técnicas dos bens a serem adquiridos.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>3. REFERÊNCIA DE META E ETAPA NO PROJETO.</strong> Explanar, detalhadamente, todas as metas, definindo em qual etapa do projeto o bem/serviço será utilizado.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>4. APLICAÇÃO DO BEM/SERVIÇO NO PROJETO E APÓS VIGÊNCIA DO INSTRUMENTO LEGAL.</strong> Explanar, detalhadamente, a aplicação dos bens/serviços, durante a vigência da parceria, assim como sua destinação e utilização após o encerramento do instrumento legal.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>5. METODOLOGIA.</strong> Explicitar forma de aquisição, regulamentos e normas internas e externas a serem seguidas, se haverá assistência técnica para treinamentos, modalidade e tipo de licitação proposta, se alguém acompanhará a execução dos trabalhos, etc., aqui também deve ser relacionado se o próprio órgão realizará o certame ou se outro.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>6. RESPONSÁVEL PELO BEM/SERVIÇO.</strong> Indicar representante responsável pelos bens/serviços adquiridos por meio do projeto.
+              </p>
+              <p style="margin: 4px 0; text-align: justify;">
+                <strong>7. ORÇAMENTO DETALHADO (preços praticados no mercado).</strong> Explanar, detalhadamente, as cotações, objetivando apresentar a média dos valores aplicados no mercado.
+              </p>
+            </section>
+          </div>
+
+          <!-- CAMPOS DE UPLOAD OBRIGATÓRIOS (ANEXOS DEDICADOS) -->
+          <section class="card">
+            <div class="card-header">
+              <h2>Campos de Upload Obrigatórios (Anexos Dedicados)</h2>
+              <span style="font-size: 12px; color: var(--texto-secundario);">Formatos: .pdf, .png, .jpg (Máx. 10MB)</span>
+            </div>
+
+            <!-- GAVETA 1: PESQUISA DE PREÇOS / COTAÇÕES -->
+            <div class="gaveta-upload">
+              <div class="gaveta-titulo">
+                <span>Pesquisa de Preços / Cotações (Mínimo 3):</span>
+              </div>
+
+              <% [1, 2, 3].forEach(num => {
+                const chave = 'cotacao_' + num;
+                const doc = mapaAnexos[chave];
+              %>
+                <div class="linha-cotacao-individual">
+                  <div class="cotacao-info-simples">
+                    <span id="check_<%= chave %>" class="badge-doc <%= doc ? 'badge-ok' : 'badge-pendente' %>">
+                      <%= doc ? '✓' : '!' %>
+                    </span>
+                    <strong>Cotação <%= num %></strong>
+                    <span id="nome_<%= chave %>" style="color: var(--texto-secundario); font-size: 12.5px;">
+                      <%= doc ? doc.nome_original : 'Nenhum ficheiro anexado' %>
+                    </span>
+                  </div>
+
+                  <div class="cotacao-acoes">
+                    <input
+                      type="number"
+                      step="0.01"
+                      id="valor_<%= chave %>"
+                      class="form-control"
+                      style="width: 120px; padding: 4px 8px; font-size: 12px;"
+                      placeholder="Valor (R$)"
+                      value="<%= doc && doc.valor_cotacao ? doc.valor_cotacao : '' %>"
+                    />
+                    <% if (doc && doc.caminho_arquivo) { %>
+                      <a href="/<%= doc.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">
+                        Visualizar
+                      </a>
+                    <% } %>
+                    <input type="file" id="file_<%= chave %>" class="input-anexo-dedicado" data-tipo-anexo="<%= chave %>" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
+                    <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('<%= chave %>')">
+                      &#8679; Upload Cotação <%= num %>
+                    </button>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+
+            <!-- GAVETA 2: DOCUMENTO FISCAL -->
+            <% const docNf = mapaAnexos['nota_fiscal']; %>
+            <div class="gaveta-upload">
+              <div class="gaveta-titulo">
+                <span>Documento Fiscal (NF-e / NFS-e / DANFE):</span>
+                <div class="cotacao-acoes">
+                  <% if (docNf && docNf.caminho_arquivo) { %>
+                    <a href="/<%= docNf.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">Visualizar</a>
+                  <% } %>
+                  <input type="file" id="file_nota_fiscal" class="input-anexo-dedicado" data-tipo-anexo="nota_fiscal" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
+                  <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('nota_fiscal')">
+                    &#8679; Upload
+                  </button>
+                </div>
+              </div>
+              <div style="font-size: 12.5px;">
+                <span id="check_nota_fiscal" class="badge-doc <%= docNf ? 'badge-ok' : 'badge-pendente' %>"><%= docNf ? '✓' : '!' %></span>
+                <span id="nome_nota_fiscal"><%= docNf ? docNf.nome_original : 'Aguardando anexo da Nota Fiscal' %></span>
+              </div>
+            </div>
+
+            <!-- GAVETA 3: COMPROVANTE BANCÁRIO DE PAGAMENTO -->
+            <% const docPgto = mapaAnexos['comprovante_pagamento']; %>
+            <div class="gaveta-upload">
+              <div class="gaveta-titulo">
+                <span>Comprovante Bancário de Pagamento (Débito da Conta do Projeto):</span>
+                <div class="cotacao-acoes">
+                  <% if (docPgto && docPgto.caminho_arquivo) { %>
+                    <a href="/<%= docPgto.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">Visualizar</a>
+                  <% } %>
+                  <input type="file" id="file_comprovante_pagamento" class="input-anexo-dedicado" data-tipo-anexo="comprovante_pagamento" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
+                  <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('comprovante_pagamento')">
+                    &#8679; Upload
+                  </button>
+                </div>
+              </div>
+              <div style="font-size: 12.5px;">
+                <span id="check_comprovante_pagamento" class="badge-doc <%= docPgto ? 'badge-ok' : 'badge-pendente' %>"><%= docPgto ? '✓' : '!' %></span>
+                <span id="nome_comprovante_pagamento"><%= docPgto ? docPgto.nome_original : 'Aguardando comprovante TED / PIX / OB' %></span>
+              </div>
+            </div>
+
+            <!-- GAVETA 4: CERTIDÕES NEGATIVAS DO FORNECEDOR -->
+            <div class="gaveta-upload">
+              <div class="gaveta-titulo">
+                <span>Certidões Negativas do Fornecedor (Válidas na Data do Pagamento):</span>
+              </div>
+
+              <%
+                const certidoes = [
+                  { chave: 'certidao_federal', label: 'Certidão Federal (União)' },
+                  { chave: 'certidao_estadual', label: 'Certidão Estadual (SEFAZ)' },
+                  { chave: 'certidao_municipal', label: 'Certidão Municipal' },
+                  { chave: 'certidao_fgts', label: 'Certidão FGTS' },
+                  { chave: 'certidao_cndt', label: 'CNDT Trabalhista' }
+                ];
+              %>
+
+              <% certidoes.forEach(cert => { const cDoc = mapaAnexos[cert.chave]; %>
+                <div class="linha-cotacao-individual">
+                  <div class="cotacao-info-simples">
+                    <span id="check_<%= cert.chave %>" class="badge-doc <%= cDoc ? 'badge-ok' : 'badge-pendente' %>"><%= cDoc ? '✓' : '!' %></span>
+                    <strong><%= cert.label %></strong>
+                    <span id="nome_<%= cert.chave %>" style="font-size: 12px; color: var(--texto-secundario);">
+                      <%= cDoc ? cDoc.nome_original : 'Pendente' %>
+                    </span>
+                  </div>
+                  <div class="cotacao-acoes">
+                    <input
+                      type="date"
+                      id="validade_<%= cert.chave %>"
+                      class="form-control"
+                      style="width: 135px; padding: 3px 6px; font-size: 12px;"
+                      title="Data de validade da certidão"
+                      value="<%= cDoc && cDoc.data_validade ? fmtDataInput(cDoc.data_validade) : '' %>"
+                    />
+                    <input type="file" id="file_<%= cert.chave %>" class="input-anexo-dedicado" data-tipo-anexo="<%= cert.chave %>" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
+                    <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('<%= cert.chave %>')">
+                      &#8679; Upload
+                    </button>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+
+            <!-- GAVETA 5: COMPROVAÇÃO DE EXECUÇÃO FÍSICA -->
+            <% const docEvid = mapaAnexos['evidencia_execucao']; %>
+            <div class="gaveta-upload">
+              <div class="gaveta-titulo">
+                <span>Comprovação de Execução Física (Fotos / Termo de Recebimento / Relatório):</span>
+                <div class="cotacao-acoes">
+                  <% if (docEvid && docEvid.caminho_arquivo) { %>
+                    <a href="/<%= docEvid.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">Visualizar</a>
+                  <% } %>
+                  <input type="file" id="file_evidencia_execucao" class="input-anexo-dedicado" data-tipo-anexo="evidencia_execucao" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
+                  <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('evidencia_execucao')">
+                    &#8679; Upload
+                  </button>
+                </div>
+              </div>
+              <div style="font-size: 12.5px;">
+                <span id="check_evidencia_execucao" class="badge-doc <%= docEvid ? 'badge-ok' : 'badge-pendente' %>"><%= docEvid ? '✓' : '!' %></span>
+                <span id="nome_evidencia_execucao"><%= docEvid ? docEvid.nome_original : 'Anexe fotos do bem entregue ou lista de presença' %></span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- COLUNA DIREITA: PROGRESSO DA DESPESA, RESUMO DA PARCELA E LISTA DE ITENS -->
+        <aside class="painel-lateral-resumo">
+          <div class="progresso-box">
+            <strong style="font-size: 13px; color: var(--mpce-verde-escuro);">Progresso da Despesa Atual</strong>
+            <div id="texto_progresso_despesa" style="font-size: 12px; margin-top: 2px;">
+              <%= despesaAtual && despesaAtual.qtd_cotacoes >= 3 && despesaAtual.tem_nota_fiscal && despesaAtual.tem_comprovante_pagamento && despesaAtual.certidoes_validas_pagamento ? '100% Completo - Pronto para envio' : 'Preencha e anexe as 5 gavetas obrigatórias' %>
+            </div>
+            <div class="progresso-barra-bg">
+              <div id="barra_progresso_despesa" class="progresso-barra-fill" style="width: <%= despesaAtual ? '75%' : '15%' %>;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Resumo da <%= prestacao.numero_parcela %>ª Parcela</h3>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+              <div style="display: flex; justify-content: space-between;">
+                <span>Saldo Repassado:</span>
+                <strong><%= fmtMoeda(resumoParcela.valorRepassado) %></strong>
+              </div>
+              <div style="display: flex; justify-content: space-between;">
+                <span>Total Lançado:</span>
+                <strong><%= fmtMoeda(resumoParcela.totalExecutado) %></strong>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--cinza-borda); padding-top: 8px;">
+                <span>Saldo Disponível:</span>
+                <strong style="color: var(--mpce-verde-principal);"><%= fmtMoeda(resumoParcela.saldoRemanescente) %></strong>
+              </div>
+              <div style="display: flex; justify-content: space-between;">
+                <span>Execução documentada:</span>
+                <strong style="color: var(--mpce-verde-principal);"><%= resumoParcela.percentualExecutado %>%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Lista de Despesas da Parcela</h3>
+            </div>
+            <ul class="lista-resumo-despesas">
+              <% itensLancados.forEach(it => {
+                const completo = (it.qtd_cotacoes >= 3 || it.tipo_lancamento === 'IMPOSTO_RETIDO') && it.tem_nota_fiscal && it.tem_comprovante_pagamento;
+              %>
+                <li class="<%= despesaAtual && String(despesaAtual.id) === String(it.id) ? 'ativo' : '' %>">
+                  <a href="/osc/prestacao/<%= prestacao.id %>/despesas?itemId=<%= it.id %>" style="color: inherit;">
+                    <%= it.descricao_item.substring(0, 24) %>
+                  </a>
+                  <span class="badge-doc <%= completo ? 'badge-ok' : 'badge-pendente' %>">
+                    <%= completo ? '✓ Concluído' : 'Pendente' %>
+                  </span>
+                </li>
+              <% }) %>
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BARRA DE AÇÕES DO RODAPÉ -->
+      <div class="barra-acoes-rodape">
+        <a href="/osc/dashboard" class="btn btn-secundario">&larr; Voltar</a>
+
+        <div class="grupo-botoes-direita">
+          <a href="/osc/prestacao/<%= prestacao.id %>/resumo-envio" class="btn btn-primario">
+            Revisar e Enviar Prestação ao FDID/MPCE
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <%- include('../partials/footer') %>
+  <script src="/js/plano-trabalho-a4.js"></script>
+</body>
+</html>

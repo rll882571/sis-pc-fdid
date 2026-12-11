@@ -1,0 +1,55 @@
+<%
+  const itemAtivo = typeof ativo !== 'undefined' ? ativo : '';
+  const idPrestacao = typeof prestacaoId !== 'undefined' && prestacaoId ? prestacaoId : null;
+  const isNatec = typeof usuario !== 'undefined' && usuario && (usuario.perfil === 'NATEC' || usuario.perfil === 'ADMIN');
+%>
+
+<aside class="sidebar-nav no-print">
+  <ul>
+    <% if (isNatec) { %>
+      <!-- MENU LATERAL DO ANALISTA TÉCNICO (NATEC / FDID) -->
+      <li>
+        <a href="/natec/painel" class="<%= itemAtivo === 'painel' ? 'ativo' : '' %>">
+          <span>&#128202;</span> Painel Geral NATEC
+        </a>
+      </li>
+      <li>
+        <a href="/natec/painel" class="<%= itemAtivo === 'auditoria' ? 'ativo' : '' %>">
+          <span>&#128269;</span> Auditoria de Contas
+        </a>
+      </li>
+      <% if (idPrestacao) { %>
+        <li>
+          <a href="/prestacao/<%= idPrestacao %>/anexo-ii" target="_blank">
+            <span>&#128196;</span> Anexo II (Pagamentos)
+          </a>
+        </li>
+        <li>
+          <a href="/prestacao/<%= idPrestacao %>/anexo-iv" target="_blank">
+            <span>&#128230;</span> Anexo IV (Bens)
+          </a>
+        </li>
+      <% } %>
+    <% } else { %>
+      <!-- MENU LATERAL DA INSTITUIÇÃO (PORTAL DA OSC) -->
+      <li>
+        <a href="/osc/dashboard" class="<%= itemAtivo === 'dashboard' ? 'ativo' : '' %>">
+          <span>&#127968;</span> Dashboard OSC
+        </a>
+      </li>
+
+      <% if (idPrestacao) { %>
+        <li>
+          <a href="/osc/prestacao/<%= idPrestacao %>/despesas" class="<%= itemAtivo === 'despesas' ? 'ativo' : '' %>">
+            <span>&#128181;</span> Execução &amp; Despesas
+          </a>
+        </li>
+        <li>
+          <a href="/osc/prestacao/<%= idPrestacao %>/resumo-envio" class="<%= itemAtivo === 'resumo-envio' ? 'ativo' : '' %>">
+            <span>&#128640;</span> Resumo &amp; Envio Final
+          </a>
+        </li>
+      <% } %>
+    <% } %>
+  </ul>
+</aside>

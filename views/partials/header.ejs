@@ -1,0 +1,35 @@
+<header class="topbar-institucional">
+  <div class="topbar-marca">
+    <div style="background: rgba(255, 255, 255, 0.14); padding: 6px 10px; border-radius: 6px; font-weight: 800; font-size: 14px; letter-spacing: 0.5px;">
+      MPCE | FDID
+    </div>
+    <div class="topbar-titulo">
+      <h1>Sistema de Prestação de Contas — Sis-PC FDID</h1>
+      <span>
+        <% if (typeof usuario !== 'undefined' && usuario && usuario.perfil === 'NATEC') { %>
+          Núcleo de Apoio Técnico (NATEC) • Ministério Público do Estado do Ceará
+        <% } else { %>
+          Portal da Organização da Sociedade Civil (OSC) • Fundo de Defesa dos Direitos Difusos
+        <% } %>
+      </span>
+    </div>
+  </div>
+
+  <div class="topbar-usuario">
+    <% if (typeof usuario !== 'undefined' && usuario) { %>
+      <div style="text-align: right;">
+        <div style="font-weight: 600;"><%= usuario.nome %></div>
+        <div style="font-size: 11.5px; opacity: 0.85;">
+          <%= usuario.osc_nome ? usuario.osc_nome : 'Perfil: ' + usuario.perfil %>
+        </div>
+      </div>
+      <a href="/auth/logout" class="btn-sair">Sair</a>
+    <% } %>
+  </div>
+</header>
+
+<% if (typeof usuario !== 'undefined' && usuario && usuario.senha_padrao) { %>
+  <div class="badge-doc badge-pendente" style="display: block; border-radius: 0; padding: 8px 24px; text-align: center; font-size: 12.5px;">
+    <strong>Aviso de Segurança:</strong> Está a utilizar uma senha provisória. Recomendamos que atualize a sua palavra-passe nas definições da conta.
+  </div>
+<% } %>

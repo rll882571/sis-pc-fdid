@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conciliação Bancária (Anexo V) | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <%- include('../partials/header') %>
+
+  <div class="barra-contexto-projeto">
+    <span><strong>Projeto:</strong> <%= prestacao.titulo_projeto %> (Termo nº <%= prestacao.termo_numero %>)</span>
+    <span><strong>Conta Específica:</strong> <%= prestacao.banco_nome %> Ag. <%= prestacao.banco_agencia %> CC. <%= prestacao.banco_conta %></span>
+  </div>
+
+  <div class="app-wrapper">
+    <%- include('../partials/sidebar', { ativo: 'conciliacao', prestacaoId: prestacao.id }) %>
+
+    <main class="main-content">
+      <%
+        const fmtMoeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const fmtDataInput = (d) => d ? new Date(d).toISOString().split('T')[0] : '';
+      %>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Conciliação Bancária e Rendimentos Financeiros (Anexo V)</h2>
+          <span id="status_conciliacao_badge" class="badge-doc badge-pendente">A calcular...</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-titulo">Valor Repassado na Parcela</span>
+            <span class="kpi-valor verde"><%= fmtMoeda(resumoParcela.valorRepassado) %></span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-titulo">Total Executado Pago</span>
+            <span class="kpi-valor"><%= fmtMoeda(resumoParcela.totalExecutado) %></span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-titulo">Saldo Remanescente (Sem Rendimentos)</span>
+            <span class="kpi-valor"><%= fmtMoeda(resumoParcela.saldoRemanescente) %></span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-titulo">Saldo Esperado no Extrato (Com Rendimentos)</span>
+            <span id="display_saldo_esperado" class="kpi-valor verde">R$ 0,00</span>
+          </div>
+        </div>
+
+        <div id="alerta_tarifa_bancaria" class="badge-doc badge-glosa" style="display: none; padding: 10px 14px; margin-bottom: 16px;"></div>
+
+        <form id="form_conciliacao">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="data_referencia_extrato">Data Final do Extrato Bancário *</label>
+              <input
+                type="date"
+                id="data_referencia_extrato"
+                name="data_referencia_extrato"
+                class="form-control"
+                value="<%= conciliacao ? fmtDataInput(conciliacao.data_referencia_extrato) : '' %>"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="rendimentos_financeiros">Rendimentos de Aplicação Financeira no Período (R$) *</label>
+              <input
+                type="number"
+                step="0.01"
+                id="rendimentos_financeiros"
+                name="rendimentos_financeiros"
+                class="form-control"
+                value="<%= conciliacao ? conciliacao.rendimentos_financeiros : '0.00' %>"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="saldo_extrato_final">Saldo Final do Extrato Bancário (CC + Aplicação) (R$) *</label>
+              <input
+                type="number"
+                step="0.01"
+                id="saldo_extrato_final"
+                name="saldo_extrato_final"
+                data-saldo-remanescente="<%= resumoParcela.saldoRemanescente %>"
+                class="form-control"
+                value="<%= conciliacao ? conciliacao.saldo_extrato_final : '0.00' %>"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="tarifas_cobradas">Total de Tarifas Bancárias Debitadas no Período (R$)</label>
+              <input
+                type="number"
+                step="0.01"
+                id="tarifas_cobradas"
+                name="tarifas_cobradas"
+                class="form-control"
+                value="<%= conciliacao ? conciliacao.tarifas_cobradas : '0.00' %>"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="tarifas_estornadas">Total de Tarifas Estornadas / Ressarcidas à Conta (R$)</label>
+              <input
+                type="number"
+                step="0.01"
+                id="tarifas_estornadas"
+                name="tarifas_estornadas"
+                class="form-control"
+                value="<%= conciliacao ? conciliacao.tarifas_estornadas : '0.00' %>"
+              />
+            </div>
+          </div>
+
+          <div class="barra-acoes-rodape">
+            <a href="/osc/prestacao/<%= prestacao.id %>/despesas" class="btn btn-secundario">
+              &larr; Voltar para Despesas
+            </a>
+
+            <div class="grupo-botoes-direita">
+              <button type="submit" class="btn btn-primario">
+                Salvar Conciliação Bancária
+              </button>
+              <a href="/osc/prestacao/<%= prestacao.id %>/resumo-envio" class="btn btn-secundario">
+                Avançar para Envio Final &rarr;
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <%- include('../partials/footer') %>
+
+  <script>
+    document.getElementById('form_conciliacao')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+
+      const res = await fetch('/osc/prestacao/<%= prestacao.id %>/conciliacao', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      alert(data.mensagem);
+    });
+  </script>
+</body>
+</html>

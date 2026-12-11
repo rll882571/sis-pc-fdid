@@ -1,0 +1,499 @@
+/* ==========================================================================
+   SISPC-FDID | Sistema de Prestação de Contas (MPCE / FDID)
+   Estilos Globais, Formulários, Gavetas de Upload e Chaves de Auditoria
+   ========================================================================== */
+
+:root {
+  --mpce-verde-escuro: #0b4f32;
+  --mpce-verde-principal: #116944;
+  --mpce-verde-hover: #0d5336;
+  --mpce-verde-suave: #e8f5ee;
+  --mpce-verde-borda: #b7dec9;
+  --mpce-vermelho: #b91c1c;
+  --mpce-vermelho-suave: #fee2e2;
+  --mpce-amarelo: #b45309;
+  --mpce-amarelo-suave: #fef3c7;
+  --cinza-fundo: #f3f5f7;
+  --cinza-borda: #dce1e6;
+  --texto-principal: #1f2937;
+  --texto-secundario: #4b5563;
+  --branco: #ffffff;
+  --sombra-card: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --raio-borda: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--cinza-fundo);
+  color: var(--texto-principal);
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+a {
+  color: var(--mpce-verde-principal);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   CABEÇALHO INSTITUCIONAL E BARRA DE CONTEXTO DO PROJETO
+   ========================================================================== */
+.topbar-institucional {
+  background-color: var(--mpce-verde-escuro);
+  color: var(--branco);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid var(--mpce-vermelho);
+}
+
+.topbar-marca {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.topbar-marca img {
+  height: 40px;
+  width: auto;
+}
+
+.topbar-titulo h1 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.topbar-titulo span {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.topbar-usuario {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.btn-sair {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--branco);
+  padding: 5px 12px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+
+.btn-sair:hover {
+  background: rgba(255, 255, 255, 0.25);
+  text-decoration: none;
+}
+
+.barra-contexto-projeto {
+  background-color: var(--mpce-verde-principal);
+  color: var(--branco);
+  padding: 8px 24px;
+  font-size: 12.5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+}
+
+.barra-contexto-projeto strong {
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   CONTAINER E ESTRUTURA DE LAYOUT
+   ========================================================================== */
+.app-wrapper {
+  display: flex;
+  min-height: calc(100vh - 96px);
+}
+
+.sidebar-nav {
+  width: 225px;
+  background-color: var(--branco);
+  border-right: 1px solid var(--cinza-borda);
+  padding: 18px 12px;
+  flex-shrink: 0;
+}
+
+.sidebar-nav ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: var(--texto-principal);
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.sidebar-nav a:hover,
+.sidebar-nav a.ativo {
+  background-color: var(--mpce-verde-suave);
+  color: var(--mpce-verde-escuro);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.main-content {
+  flex: 1;
+  padding: 22px 26px;
+  max-width: 100%;
+}
+
+/* ==========================================================================
+   CARDS E CABEÇALHOS DE SEÇÃO
+   ========================================================================== */
+.card {
+  background-color: var(--branco);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio-borda);
+  box-shadow: var(--sombra-card);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--cinza-borda);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.card-header h2,
+.card-header h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--mpce-verde-escuro);
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   BOTÕES
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-primario {
+  background-color: var(--mpce-verde-principal);
+  color: var(--branco);
+}
+
+.btn-primario:hover {
+  background-color: var(--mpce-verde-hover);
+}
+
+.btn-secundario {
+  background-color: var(--branco);
+  border-color: var(--cinza-borda);
+  color: var(--texto-principal);
+}
+
+.btn-secundario:hover {
+  background-color: #f9fafb;
+  border-color: #bfc6ce;
+}
+
+.btn-perigo {
+  background-color: var(--mpce-vermelho);
+  color: var(--branco);
+}
+
+.btn-perigo:hover {
+  background-color: #991b1b;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   FORMULÁRIOS E CAMPOS
+   ========================================================================== */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-group label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--texto-secundario);
+}
+
+.form-control {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: var(--texto-principal);
+  background-color: var(--branco);
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: var(--mpce-verde-principal);
+  box-shadow: 0 0 0 3px rgba(17, 105, 68, 0.12);
+}
+
+/* ==========================================================================
+   GAVETAS DEDICADAS DE UPLOAD (COTAÇÃO 1, 2, 3, NF, CERTIDÕES, FOTOS)
+   ========================================================================== */
+.gaveta-upload {
+  border: 1px solid var(--cinza-borda);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background-color: #fcfdfd;
+}
+
+.gaveta-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--texto-principal);
+}
+
+.linha-cotacao-individual {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background-color: var(--branco);
+  border: 1px solid #e5e7eb;
+  margin-bottom: 6px;
+}
+
+.cotacao-info-simples {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.cotacao-acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alerta-economia {
+  margin-top: 8px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background-color: var(--mpce-verde-suave);
+  border: 1px solid var(--mpce-verde-borda);
+  color: var(--mpce-verde-escuro);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   TABELAS E BADGES DE STATUS DO DOSSIÊ
+   ========================================================================== */
+.tabela-wrapper {
+  overflow-x: auto;
+}
+
+.tabela-fdid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tabela-fdid th {
+  background-color: #f8fafc;
+  color: var(--texto-secundario);
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--cinza-borda);
+  white-space: nowrap;
+}
+
+.tabela-fdid td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #edf0f3;
+  vertical-align: middle;
+}
+
+.tabela-fdid tr:hover {
+  background-color: #f9fbfa;
+}
+
+.tabela-fdid tr.linha-glosada {
+  background-color: #fef2f2;
+}
+
+.tabela-fdid tr.linha-aprovada {
+  background-color: #f6fcf9;
+}
+
+.badge-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  margin-right: 4px;
+  margin-bottom: 3px;
+}
+
+.badge-ok {
+  background-color: var(--mpce-verde-suave);
+  color: var(--mpce-verde-escuro);
+  border: 1px solid var(--mpce-verde-borda);
+}
+
+.badge-pendente {
+  background-color: var(--mpce-amarelo-suave);
+  color: var(--mpce-amarelo);
+  border: 1px solid #fcd34d;
+}
+
+.badge-glosa {
+  background-color: var(--mpce-vermelho-suave);
+  color: var(--mpce-vermelho);
+  border: 1px solid #fca5a5;
+}
+
+/* ==========================================================================
+   CHAVE DE AUDITORIA (SWITCH VERDE / VERMELHO - PAINEL NATEC)
+   ========================================================================== */
+.switch-auditoria {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 24px;
+}
+
+.switch-auditoria input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider-auditoria {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--mpce-vermelho);
+  transition: 0.25s;
+  border-radius: 24px;
+}
+
+.slider-auditoria::before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: var(--branco);
+  transition: 0.25s;
+  border-radius: 50%;
+}
+
+.switch-auditoria input:checked + .slider-auditoria {
+  background-color: var(--mpce-verde-principal);
+}
+
+.switch-auditoria input:checked + .slider-auditoria::before {
+  transform: translateX(24px);
+}
+
+/* ==========================================================================
+   BARRA DE AÇÕES FIXA NO RODAPÉ DO FORMULÁRIO
+   ========================================================================== */
+.barra-acoes-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--branco);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio-borda);
+  padding: 14px 20px;
+  margin-top: 18px;
+}
+
+.grupo-botoes-direita {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   ESTILOS DE IMPRESSÃO (ANEXOS II, III, IV, V E PARECER NATEC)
+   ========================================================================== */
+@media print {
+  .topbar-institucional,
+  .sidebar-nav,
+  .barra-acoes-rodape,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background-color: var(--branco);
+    font-size: 11pt;
+  }
+
+  .card {
+    box-shadow: none;
+    border: none;
+    padding: 0;
+  }
+}

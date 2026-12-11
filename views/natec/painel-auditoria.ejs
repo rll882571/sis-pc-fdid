@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Auditoria NATEC | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <%- include('../partials/header') %>
+
+  <div class="barra-contexto-projeto">
+    <span><strong>Termo de Fomento:</strong> <%= prestacao.termo_numero %></span>
+    <span><strong>Convenente (OSC):</strong> <%= prestacao.osc_nome %> (<%= prestacao.osc_cnpj %>)</span>
+    <span><strong>Projeto:</strong> <%= prestacao.titulo_projeto %></span>
+    <span><strong>Etapa:</strong> <%= prestacao.numero_parcela %>ª Parcela</span>
+    <span class="badge-doc badge-pendente" style="margin-left: auto;">
+      STATUS: <%= prestacao.status %>
+    </span>
+  </div>
+
+  <div class="app-wrapper">
+    <%- include('../partials/sidebar', { ativo: 'auditoria' }) %>
+
+    <main class="main-content">
+      <%
+        const fmtMoeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const fmtData = (d) => d ? new Date(d).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '-';
+      %>
+
+      <!-- CARTÕES DE INDICADORES FINANCEIROS (KPIs) -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-titulo">Valor Repassado (<%= prestacao.numero_parcela %>ª Parcela)</span>
+          <span class="kpi-valor verde"><%= fmtMoeda(resumoFinanceiro.valorRepassadoParcela) %></span>
+          <span class="kpi-subtexto"><%= resumoFinanceiro.percentualRepasseGlobal %>% do valor global</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-titulo">Total Executado Declarado</span>
+          <span class="kpi-valor"><%= fmtMoeda(resumoFinanceiro.totalExecutado) %></span>
+          <span class="kpi-subtexto"><%= resumoFinanceiro.percentualExecucaoParcela %>% da parcela executado</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-titulo">Rendimentos de Aplicação</span>
+          <span class="kpi-valor"><%= fmtMoeda(resumoFinanceiro.rendimentosAplicacao) %></span>
+          <span class="kpi-subtexto">Aplicação financeira vinculada</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-titulo">Saldo em Conta Conciliado</span>
+          <span class="kpi-valor"><%= fmtMoeda(resumoFinanceiro.saldoExtratoBancario) %></span>
+          <span class="kpi-subtexto">
+            <%= resumoFinanceiro.conciliacaoBate ? '✓ Bate com demonstrativo' : '✕ Divergência: ' + fmtMoeda(resumoFinanceiro.diferencaConciliacao) %>
+          </span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-titulo">Glosas / Irregularidades</span>
+          <span class="kpi-valor <%= resumoFinanceiro.totalGlosado > 0 ? 'vermelho' : 'verde' %>">
+            <%= fmtMoeda(resumoFinanceiro.totalGlosado) %>
+          </span>
+          <span class="kpi-subtexto">
+            <%= resumoFinanceiro.totalGlosado > 0 ? 'Itens marcados em vermelho' : '✓ Nenhuma glosa definitiva' %>
+          </span>
+        </div>
+      </section>
+
+      <!-- ÁREA PRINCIPAL EM DUAS COLUNAS -->
+      <div class="workspace-duas-colunas">
+        <!-- COLUNA ESQUERDA: CONFERÊNCIA LINHA A LINHA -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Parecer Técnico — Conferência Linha a Linha da Execução Financeira</h2>
+            <a href="/prestacao/<%= prestacao.id %>/exportar-csv" class="btn btn-secundario btn-sm">
+              Exportar CSV
+            </a>
+          </div>
+
+          <div class="tabela-wrapper">
+            <table class="tabela-fdid">
+              <thead>
+                <tr>
+                  <th>Nº</th>
+                  <th>Item / Rubrica</th>
+                  <th>Fornecedor / Credor</th>
+                  <th>Doc. Fiscal</th>
+                  <th>Valor Pago</th>
+                  <th>Cotações</th>
+                  <th>Certidões</th>
+                  <th>Pgto/Banco</th>
+                  <th>Auditoria (Status)</th>
+                  <th>Diligência</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (!itensLancados || itensLancados.length === 0) { %>
+                  <tr>
+                    <td colspan="10" style="text-align: center; padding: 20px;">
+                      Nenhum lançamento registado nesta parcela.
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% itensLancados.forEach((item, idx) => {
+                    const isGlosado = item.status_auditoria === 'GLOSADO';
+                    const isAprovado = item.status_auditoria === 'APROVADO' || item.status_auditoria === 'REGULARIZADO';
+                  %>
+                    <tr id="linha_item_<%= item.id %>" class="<%= isGlosado ? 'linha-glosada' : (isAprovado ? 'linha-aprovada' : '') %>">
+                      <td><strong><%= idx + 1 %></strong></td>
+                      <td>
+                        <a href="/natec/auditoria/item/<%= item.id %>" title="Abrir dossiê completo do item">
+                          <strong><%= item.descricao_item %></strong>
+                        </a>
+                        <div style="font-size: 11px; color: var(--texto-secundario);">
+                          <%= item.codigo_natureza || item.categoria_manual %>
+                        </div>
+                      </td>
+                      <td><%= item.credor_nome %></td>
+                      <td><%= item.tipo_documento %> <%= item.numero_documento %></td>
+                      <td><strong><%= fmtMoeda(item.valor_pago) %></strong></td>
+                      <td>
+                        <% if (item.tipo_lancamento === 'IMPOSTO_RETIDO' || item.dispensa_cotacao) { %>
+                          <span style="color: var(--texto-secundario); font-size: 12px;">N/A</span>
+                        <% } else if (Number(item.qtd_cotacoes || 0) >= 3) { %>
+                          <span class="badge-doc badge-ok">✓ <%= item.qtd_cotacoes %> Orçamentos</span>
+                        <% } else { %>
+                          <span class="badge-doc badge-glosa">✕ <%= item.qtd_cotacoes || 0 %>/3</span>
+                        <% } %>
+                      </td>
+                      <td>
+                        <% if (item.tipo_lancamento === 'IMPOSTO_RETIDO') { %>
+                          <span style="color: var(--texto-secundario); font-size: 12px;">N/A</span>
+                        <% } else if (item.certidoes_validas_pagamento) { %>
+                          <span class="badge-doc badge-ok">✓ 5 CNDs</span>
+                        <% } else { %>
+                          <span class="badge-doc badge-pendente">! Pendente</span>
+                        <% } %>
+                      </td>
+                      <td>
+                        <% if (item.tem_comprovante_pagamento) { %>
+                          <span class="badge-doc badge-ok">✓ <%= item.forma_pagamento %> <%= fmtData(item.data_pagamento).slice(0,5) %></span>
+                        <% } else { %>
+                          <span class="badge-doc badge-glosa">✕ Sem comp.</span>
+                        <% } %>
+                      </td>
+                      <td style="text-align: center;">
+                        <label class="switch-auditoria" title="Alternar entre Aprovado (Verde) e Glosado (Vermelho)">
+                          <input
+                            type="checkbox"
+                            class="toggle-auditoria-item"
+                            data-item-id="<%= item.id %>"
+                            data-valor-item="<%= item.valor_pago %>"
+                            <%= !isGlosado ? 'checked' : '' %>
+                          />
+                          <span class="slider-auditoria"></span>
+                        </label>
+                        <div
+                          id="label_status_<%= item.id %>"
+                          style="font-size: 10.5px; font-weight: 700; margin-top: 3px; color: <%= isGlosado ? '#b91c1c' : '#116944' %>;"
+                        >
+                          <%= item.status_auditoria %>
+                        </div>
+                      </td>
+                      <td style="text-align: center;">
+                        <a
+                          href="/natec/auditoria/item/<%= item.id %>#chat-diligencia"
+                          class="btn btn-secundario btn-sm"
+                          title="Abrir dossiê e chat de diligência deste item"
+                        >
+                          &#9993;
+                        </a>
+                      </td>
+                    </tr>
+                  <% }) %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- COLUNA DIREITA: PAINEL DE CONFORMIDADE E PARECER NATEC -->
+        <aside class="painel-lateral-resumo">
+          <div class="card">
+            <div class="card-header">
+              <h3>Painel de Diligências &amp; Parecer NATEC</h3>
+            </div>
+
+            <ul class="checklist-natec">
+              <li>
+                <span><%= checklistAutomatico.tresCotacoesConferidas ? '✅' : '⚠️' %></span>
+                <span>3 Cotações conferidas nas compras e serviços</span>
+              </li>
+              <li>
+                <span><%= checklistAutomatico.certidoesFiscaisEmDia ? '✅' : '⚠️' %></span>
+                <span>Certidões fiscais (Fed, Est, Mun, CNDT, FGTS) válidas</span>
+              </li>
+              <li>
+                <span><%= checklistAutomatico.conciliacaoBancariaOk ? '✅' : '❌' %></span>
+                <span>Conciliação bancária bate 100% com extratos</span>
+              </li>
+              <li>
+                <span><%= checklistAutomatico.rendimentosComprovados ? '✅' : '⚠️' %></span>
+                <span>Rendimentos de aplicação comprovados (<%= fmtMoeda(resumoFinanceiro.rendimentosAplicacao) %>)</span>
+              </li>
+              <li>
+                <span><%= checklistAutomatico.semDespesasVedadas ? '✅' : '❌' %></span>
+                <span>Sem tarifas bancárias ou despesas vedadas sem estorno</span>
+              </li>
+            </ul>
+
+            <% if (historico && historico.length > 0) { %>
+              <div class="caixa-diligencia-nota">
+                <strong>Última Tramitação (<%= historico[0].responsavel_nome %>):</strong>
+                <p style="margin-top: 4px;"><%= historico[0].motivo %></p>
+                <span style="font-size: 11px; color: var(--texto-secundario);">
+                  <%= new Date(historico[0].criado_em).toLocaleString('pt-BR') %>
+                </span>
+              </div>
+            <% } %>
+
+            <div class="progresso-box" style="margin-top: 14px;">
+              <strong style="font-size: 12.5px; color: var(--mpce-verde-escuro);">Conclusão Preliminar</strong>
+              <p style="font-size: 12px; margin-top: 4px;">
+                <% if (resumoFinanceiro.totalGlosado > 0) { %>
+                  Existem glosas no total de <strong><%= fmtMoeda(resumoFinanceiro.totalGlosado) %></strong>. Recomenda-se devolução para diligência da OSC.
+                <% } else { %>
+                  Prestação apta para emissão de Parecer Técnico Conclusivo (Execução de <%= resumoFinanceiro.percentualExecucaoParcela %>%).
+                <% } %>
+              </p>
+            </div>
+          </div>
+
+          <!-- AÇÕES DE TRAMITAÇÃO -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Devolver para Diligência</h3>
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label for="prazo_dias_diligencia">Prazo para resposta (dias)</label>
+              <input type="number" id="prazo_dias_diligencia" class="form-control" value="15" min="1" max="60" />
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label for="despacho_diligencia">Despacho / Motivo da Devolução</label>
+              <textarea id="despacho_diligencia" rows="3" class="form-control" placeholder="Descreva os apontamentos para a OSC..."></textarea>
+            </div>
+            <button type="button" class="btn btn-perigo" style="width: 100%;" onclick="devolverPrestacao('<%= prestacao.id %>')">
+              Devolver para a OSC
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BARRA DE AÇÕES DO RODAPÉ -->
+      <div class="barra-acoes-rodape">
+        <a href="/natec/painel" class="btn btn-secundario">&larr; Voltar</a>
+
+        <div class="grupo-botoes-direita">
+          <a href="/prestacao/<%= prestacao.id %>/anexo-ii" target="_blank" class="btn btn-secundario">
+            Anexo II (Pagamentos)
+          </a>
+          <a href="/prestacao/<%= prestacao.id %>/anexo-v" target="_blank" class="btn btn-secundario">
+            Anexo V (Conciliação)
+          </a>
+          <a href="/natec/auditoria/<%= prestacao.id %>/parecer" class="btn btn-primario">
+            Gerar Parecer Técnico Conclusivo (NATEC) &rarr;
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <%- include('../partials/footer') %>
+
+  <script>
+    async function devolverPrestacao(prestacaoId) {
+      const despacho = document.getElementById('despacho_diligencia')?.value || '';
+      const prazoDias = document.getElementById('prazo_dias_diligencia')?.value || 15;
+
+      if (!despacho.trim()) {
+        alert('Informe o despacho com os apontamentos antes de devolver à OSC.');
+        return;
+      }
+
+      if (!confirm(`Confirma a devolução desta prestação de contas à OSC com prazo de ${prazoDias} dias?`)) {
+        return;
+      }
+
+      const res = await fetch(`/natec/auditoria/${prestacaoId}/devolver`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ despacho_diligencia: despacho, prazo_dias: prazoDias })
+      });
+
+      const data = await res.json();
+      alert(data.mensagem);
+      if (data.sucesso) {
+        window.location.reload();
+      }
+    }
+  </script>
+</body>
+</html>

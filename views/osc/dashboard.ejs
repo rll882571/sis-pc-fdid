@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal da OSC | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <%- include('../partials/header') %>
+
+  <div class="app-wrapper">
+    <%- include('../partials/sidebar', { ativo: 'dashboard' }) %>
+
+    <main class="main-content">
+      <%
+        const fmtMoeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const fmtData = (d) => d ? new Date(d).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '-';
+      %>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Prestações de Contas por Parcela</h2>
+        </div>
+
+        <% if (!prestacoes || prestacoes.length === 0) { %>
+          <p style="color: var(--texto-secundario);">Nenhuma prestação de contas aberta.</p>
+        <% } else { %>
+          <div class="tabela-wrapper">
+            <table class="tabela-fdid">
+              <thead>
+                <tr>
+                  <th>Parcela</th>
+                  <th>Termo / Projeto</th>
+                  <th>Período de Execução</th>
+                  <th>Valor Repassado</th>
+                  <th>Status Atual</th>
+                  <th>Unidade</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% prestacoes.forEach(pc => {
+                  const isDevolvido = pc.status === 'DEVOLVIDO_DILIGENCIA';
+                  const isAprovado = pc.status === 'APROVADO_CEG' || pc.status === 'APROVADO_COM_RESSALVAS';
+                %>
+                  <tr class="<%= isDevolvido ? 'linha-glosada' : (isAprovado ? 'linha-aprovada' : '') %>">
+                    <td><strong><%= pc.numero_parcela %>ª Parcela (<%= pc.tipo_prestacao %>)</strong></td>
+                    <td>
+                      <strong>Termo <%= pc.termo_numero %></strong><br />
+                      <span style="font-size: 12px; color: var(--texto-secundario);"><%= pc.titulo_projeto %></span>
+                    </td>
+                    <td><%= fmtData(pc.periodo_inicio) %> a <%= fmtData(pc.periodo_fim) %></td>
+                    <td><strong><%= fmtMoeda(pc.valor_repassado) %></strong></td>
+                    <td>
+                      <span class="badge-doc <%= isDevolvido ? 'badge-glosa' : (isAprovado ? 'badge-ok' : 'badge-pendente') %>">
+                        <%= pc.status %>
+                      </span>
+                    </td>
+                    <td><%= pc.unidade_atual %></td>
+                    <td>
+                      <a href="/osc/prestacao/<%= pc.id %>/despesas" class="btn btn-primario btn-sm">
+                        Lançar Despesas
+                      </a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+
+  <%- include('../partials/footer') %>
+</body>
+</html>

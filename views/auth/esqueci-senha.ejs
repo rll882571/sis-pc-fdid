@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recuperar Senha | Sis-PC FDID - MPCE</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <div class="login-header">
+      <div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 8px;">
+        <span style="background: var(--mpce-verde-escuro); color: #fff; font-weight: 700; padding: 6px 10px; border-radius: 6px; font-size: 13px;">
+          MPCE | FDID
+        </span>
+      </div>
+      <h2>Recuperação de Senha</h2>
+      <p>Informe o e-mail cadastrado para receber as instruções de redefinição</p>
+    </div>
+
+    <% if (erro) { %>
+      <div class="badge-doc badge-glosa" style="display: block; padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px;">
+        <%= erro %>
+      </div>
+    <% } %>
+
+    <% if (sucesso) { %>
+      <div class="badge-doc badge-ok" style="display: block; padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px;">
+        <%= sucesso %>
+      </div>
+    <% } %>
+
+    <form action="/auth/esqueci-senha" method="POST">
+      <div class="form-group" style="margin-bottom: 18px;">
+        <label for="email">E-mail Cadastrado</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          class="form-control"
+          placeholder="seuemail@instituicao.org.br"
+          required
+          autofocus
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primario" style="width: 100%; padding: 10px;">
+        Enviar Instruções
+      </button>
+    </form>
+
+    <div class="login-footer-links" style="justify-content: center;">
+      <a href="/auth/login">&larr; Voltar para a tela de login</a>
+    </div>
+  </main>
+</body>
+</html>
