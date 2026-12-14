@@ -133,9 +133,13 @@ const DespesaModel = {
   },
 
   /**
-   * Exclui uma despesa pelo ID
+   * Exclui uma despesa e seus registros filhos (anexos e mensagens) pelo ID
    */
   async excluir(itemId) {
+    await db.query('DELETE FROM despesa_anexos WHERE despesa_id = ?', [itemId]);
+    try {
+      await db.query('DELETE FROM diligencia_mensagens WHERE despesa_id = ?', [itemId]);
+    } catch (_) {}
     await db.query('DELETE FROM despesas WHERE id = ?', [itemId]);
   },
 

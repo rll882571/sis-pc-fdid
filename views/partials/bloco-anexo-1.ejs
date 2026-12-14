@@ -1,0 +1,882 @@
+<%
+  const a1 = anexo1Dados || {};
+  const prop = a1.proponente || {};
+  const exec = a1.executora || {};
+  const orc = a1.orcamento || {};
+  const cronExec = Array.isArray(a1.cronogramaExecucao) ? a1.cronogramaExecucao : [];
+  const desConcedente = Array.isArray(a1.desembolsoConcedente) ? a1.desembolsoConcedente : [];
+  const desContrapartida = Array.isArray(a1.desembolsoContrapartida) ? a1.desembolsoContrapartida : [];
+  const detDespesas = Array.isArray(a1.detalhamentoDespesas) ? a1.detalhamentoDespesas : [];
+  const esferasAtuais = Array.isArray(exec.natureza_esfera) ? exec.natureza_esfera : [];
+
+  const fmtNumInput = (v) => {
+    const n = Number(v || 0);
+    return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+%>
+
+<div class="card" id="card-anexo-1-editavel" style="padding: 14px 16px; margin-bottom: 12px; border-left: 4px solid var(--mpce-verde-escuro);">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+    <div>
+      <strong style="color: var(--mpce-verde-escuro); font-size: 14px;">
+        1. Formulário Estruturado do Plano de Trabalho (Anexo 1 Editável)
+      </strong>
+      <div id="anexo1-status-topo" style="font-size: 12px; margin-top: 4px;">
+        <% if (a1.atualizado_em) { %>
+          <span class="badge-doc badge-ok">Salvo</span>
+          <span style="color: var(--texto-secundario); margin-left: 6px;">
+            Preenchimento moderno por abas (sem formato de folha ou assinatura).
+          </span>
+        <% } else { %>
+          <span class="badge-doc badge-pendente">Rascunho / A preencher</span>
+          <span style="color: var(--texto-secundario); margin-left: 6px;">
+            Abra para preencher Proponente, Executora, Orçamento, Cronogramas e Detalhamento.
+          </span>
+        <% } %>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <button type="button" id="btn-toggle-anexo-1" class="btn btn-secundario btn-sm" onclick="alternarBlocoAnexo1()">
+        ▼ Expandir Anexo 1 Editável
+      </button>
+    </div>
+  </div>
+
+  <!-- CORPO EXPANSÍVEL DO FORMULÁRIO MODULAR -->
+  <div id="corpo-anexo-1" style="display: none; margin-top: 16px; border-top: 1px solid var(--cinza-borda); padding-top: 16px;">
+    <!-- NAVEGAÇÃO POR ABAS INTERNAS -->
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--cinza-borda); padding-bottom: 10px;">
+      <button type="button" class="btn btn-primario btn-sm a1-aba-btn" data-aba="aba-proponente" onclick="trocarAbaAnexo1('aba-proponente', this)">
+        1. Entidade Proponente
+      </button>
+      <button type="button" class="btn btn-secundario btn-sm a1-aba-btn" data-aba="aba-executora" onclick="trocarAbaAnexo1('aba-executora', this)">
+        2. Entidade Executora
+      </button>
+      <button type="button" class="btn btn-secundario btn-sm a1-aba-btn" data-aba="aba-orcamento" onclick="trocarAbaAnexo1('aba-orcamento', this)">
+        3. Orçamento (3.1–3.3)
+      </button>
+      <button type="button" class="btn btn-secundario btn-sm a1-aba-btn" data-aba="aba-cronograma" onclick="trocarAbaAnexo1('aba-cronograma', this)">
+        4. Cronogramas (4.1–4.3)
+      </button>
+      <button type="button" class="btn btn-secundario btn-sm a1-aba-btn" data-aba="aba-detalhamento" onclick="trocarAbaAnexo1('aba-detalhamento', this)">
+        5. Detalhamento de Despesas
+      </button>
+    </div>
+
+    <form id="form-anexo-1-completo" onsubmit="salvarAnexo1Completo(event, '<%= prestacao.id %>')">
+      <!-- ABA 1: SOBRE A ENTIDADE PROPONENTE -->
+      <div id="aba-proponente" class="a1-aba-painel">
+        <h4 style="margin: 0 0 12px; color: var(--mpce-verde-escuro);">1. Sobre a Entidade Proponente</h4>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label class="form-label">Órgão / Entidade Proponente</label>
+            <input type="text" class="form-control" id="a1_prop_orgao" value="<%= prop.orgao_entidade || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">CNPJ</label>
+            <input type="text" class="form-control" id="a1_prop_cnpj" placeholder="00.000.000/0000-00" value="<%= prop.cnpj || '' %>" />
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label class="form-label">Endereço</label>
+          <input type="text" class="form-control" id="a1_prop_endereco" value="<%= prop.endereco || '' %>" />
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 80px 1fr 1fr 1.5fr; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <label class="form-label">Cidade</label>
+            <input type="text" class="form-control" id="a1_prop_cidade" value="<%= prop.cidade || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">UF</label>
+            <input type="text" class="form-control" id="a1_prop_uf" maxlength="2" value="<%= prop.uf || 'CE' %>" />
+          </div>
+          <div>
+            <label class="form-label">CEP</label>
+            <input type="text" class="form-control" id="a1_prop_cep" placeholder="00000-000" value="<%= prop.cep || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">DDD / Telefone</label>
+            <input type="text" class="form-control" id="a1_prop_telefone" value="<%= prop.telefone || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">E-mail</label>
+            <input type="email" class="form-control" id="a1_prop_email" value="<%= prop.email || '' %>" />
+          </div>
+        </div>
+
+        <h4 style="margin: 16px 0 12px; color: var(--mpce-verde-escuro);">Responsável pela Entidade</h4>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label class="form-label">Nome do Responsável pela Entidade</label>
+            <input type="text" class="form-control" id="a1_resp_nome" value="<%= prop.responsavel_nome || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">CPF</label>
+            <input type="text" class="form-control" id="a1_resp_cpf" placeholder="000.000.000-00" value="<%= prop.responsavel_cpf || '' %>" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label class="form-label">CI / Órgão Exp.</label>
+            <input type="text" class="form-control" id="a1_resp_ci" value="<%= prop.responsavel_ci_orgao || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">Cargo</label>
+            <input type="text" class="form-control" id="a1_resp_cargo" value="<%= prop.responsavel_cargo || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">Função</label>
+            <input type="text" class="form-control" id="a1_resp_funcao" value="<%= prop.responsavel_funcao || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">Matrícula</label>
+            <input type="text" class="form-control" id="a1_resp_matricula" value="<%= prop.responsavel_matricula || '' %>" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <label class="form-label">Endereço Residencial</label>
+            <input type="text" class="form-control" id="a1_resp_endereco" value="<%= prop.responsavel_endereco || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">CEP Residencial</label>
+            <input type="text" class="form-control" id="a1_resp_cep" placeholder="00000-000" value="<%= prop.responsavel_cep || '' %>" />
+          </div>
+        </div>
+
+        <h4 style="margin: 16px 0 12px; color: var(--mpce-verde-escuro);">Coordenação do Projeto e Data</h4>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label class="form-label">Coordenador(a) do Projeto</label>
+            <input type="text" class="form-control" id="a1_coord_nome" value="<%= prop.coordenador_nome || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">CPF</label>
+            <input type="text" class="form-control" id="a1_coord_cpf" placeholder="000.000.000-00" value="<%= prop.coordenador_cpf || '' %>" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px;">
+          <div>
+            <label class="form-label">E-mail</label>
+            <input type="email" class="form-control" id="a1_coord_email" value="<%= prop.coordenador_email || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">Fone / Fax</label>
+            <input type="text" class="form-control" id="a1_coord_fone" value="<%= prop.coordenador_fone || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">Data</label>
+            <input type="date" class="form-control" id="a1_prop_data" value="<%= prop.data_preenchimento || '' %>" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 2: ENTIDADE EXECUTORA NÃO CELEBRANTE DA PARCERIA -->
+      <div id="aba-executora" class="a1-aba-painel" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap;">
+          <h4 style="margin: 0; color: var(--mpce-verde-escuro);">2. Identificação da Entidade Executora Não Celebrante da Parceria</h4>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+            <input type="checkbox" id="a1_exec_aplicavel" <%= exec.aplicavel ? 'checked' : '' %> />
+            Possui Entidade Executora Não Celebrante
+          </label>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label class="form-label">Entidade Executora</label>
+            <input type="text" class="form-control" id="a1_exec_entidade" value="<%= exec.entidade_executora || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">CNPJ</label>
+            <input type="text" class="form-control" id="a1_exec_cnpj" placeholder="00.000.000/0000-00" value="<%= exec.cnpj || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">Fone / Fax</label>
+            <input type="text" class="form-control" id="a1_exec_fone" value="<%= exec.fone_fax || '' %>" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label class="form-label">Representante Legal</label>
+            <input type="text" class="form-control" id="a1_exec_rep" value="<%= exec.representante_legal || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">CPF</label>
+            <input type="text" class="form-control" id="a1_exec_cpf" placeholder="000.000.000-00" value="<%= exec.cpf || '' %>" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label class="form-label">Cargo</label>
+            <input type="text" class="form-control" id="a1_exec_cargo" value="<%= exec.cargo || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">Função</label>
+            <input type="text" class="form-control" id="a1_exec_funcao" value="<%= exec.funcao || '' %>" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label class="form-label">Endereço Residencial</label>
+            <input type="text" class="form-control" id="a1_exec_endereco" value="<%= exec.endereco_residencial || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">CEP</label>
+            <input type="text" class="form-control" id="a1_exec_cep" placeholder="00000-000" value="<%= exec.cep || '' %>" />
+          </div>
+          <div>
+            <label class="form-label">Fone / Fax</label>
+            <input type="text" class="form-control" id="a1_exec_fone_res" value="<%= exec.fone_residencial || '' %>" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; margin-bottom: 12px; align-items: end;">
+          <div>
+            <label class="form-label">Esfera / Classificação</label>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 0;">
+              <% ['FED.', 'EST.', 'MUN.', 'ONG', 'OUTROS'].forEach((esp) => { %>
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;">
+                  <input type="checkbox" class="a1-exec-esfera" value="<%= esp %>" <%= esferasAtuais.includes(esp) ? 'checked' : '' %> />
+                  <span><%= esp %></span>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">E-mail</label>
+            <input type="email" class="form-control" id="a1_exec_email" value="<%= exec.email || '' %>" />
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label class="form-label">Natureza da Participação</label>
+          <textarea class="form-control" id="a1_exec_natureza" rows="2"><%= exec.natureza_participacao || '' %></textarea>
+        </div>
+
+        <div>
+          <label class="form-label">Outras Fontes</label>
+          <textarea class="form-control" id="a1_exec_fontes" rows="2"><%= exec.outras_fontes || '' %></textarea>
+        </div>
+      </div>
+
+      <!-- ABA 3: ORÇAMENTO (3.1 RESUMO, 3.2 PROPONENTE OPCIONAL, 3.3 VALOR TOTAL) -->
+      <div id="aba-orcamento" class="a1-aba-painel" style="display: none;">
+        <h4 style="margin: 0 0 12px; color: var(--mpce-verde-escuro);">3. Orçamento — 3.1 Resumo</h4>
+
+        <div style="background: #f8faf9; border: 1px solid var(--cinza-borda); border-radius: 8px; padding: 14px; margin-bottom: 14px;">
+          <strong style="display: block; margin-bottom: 10px; color: var(--mpce-verde-escuro);">3.1 — Concedente / Valor</strong>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+            <div>
+              <label class="form-label">Despesas Correntes (R$)</label>
+              <input type="text" class="form-control a1-moeda" id="a1_orc_conc_corrente" value="<%= fmtNumInput(orc.concedente_corrente) %>" oninput="recalcularOrcamentoAnexo1()" />
+            </div>
+            <div>
+              <label class="form-label">Despesas de Capital (R$)</label>
+              <input type="text" class="form-control a1-moeda" id="a1_orc_conc_capital" value="<%= fmtNumInput(orc.concedente_capital) %>" oninput="recalcularOrcamentoAnexo1()" />
+            </div>
+            <div>
+              <label class="form-label">3.1 — Concedente / Valor (Auto)</label>
+              <input type="text" class="form-control" id="a1_orc_conc_total" value="<%= fmtNumInput(orc.concedente_total) %>" readonly style="background: #eef4f0; font-weight: 700;" />
+            </div>
+          </div>
+        </div>
+
+        <div style="background: #f8faf9; border: 1px solid var(--cinza-borda); border-radius: 8px; padding: 14px; margin-bottom: 14px;">
+          <strong style="display: block; margin-bottom: 10px; color: var(--mpce-verde-escuro);">3.2 — Proponente / Valor (Opcional)</strong>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+            <div>
+              <label class="form-label">Recursos Financeiros (C1) (R$)</label>
+              <input type="text" class="form-control a1-moeda" id="a1_orc_prop_c1" value="<%= fmtNumInput(orc.proponente_financeiro_c1) %>" oninput="recalcularOrcamentoAnexo1()" />
+            </div>
+            <div>
+              <label class="form-label">Bens e Serviços economicamente mensuráveis (C2) (R$)</label>
+              <input type="text" class="form-control a1-moeda" id="a1_orc_prop_c2" value="<%= fmtNumInput(orc.proponente_bens_c2) %>" oninput="recalcularOrcamentoAnexo1()" />
+            </div>
+            <div>
+              <label class="form-label">3.2 — Proponente / Valor (Auto)</label>
+              <input type="text" class="form-control" id="a1_orc_prop_total" value="<%= fmtNumInput(orc.proponente_total) %>" readonly style="background: #eef4f0; font-weight: 700;" />
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; background: #eaf4ee; border: 1px solid #b9dac7; border-radius: 8px; padding: 14px;">
+          <strong style="color: var(--mpce-verde-escuro); font-size: 14px;">3.3 — VALOR TOTAL DO PROJETO (3.1 + 3.2):</strong>
+          <strong id="a1_orc_total_projeto" style="color: var(--mpce-verde-escuro); font-size: 16px;">
+            R$ <%= fmtNumInput(orc.valor_total_projeto) %>
+          </strong>
+        </div>
+      </div>
+
+      <!-- ABA 4: CRONOGRAMAS (4.1 EXECUÇÃO, 4.2 DESEMBOLSO CONCEDENTE, 4.3 CONTRAPARTIDA) -->
+      <div id="aba-cronograma" class="a1-aba-painel" style="display: none;">
+        <!-- 4.1 CRONOGRAMA DE EXECUÇÃO -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+          <h4 style="margin: 0; color: var(--mpce-verde-escuro);">4.1 — Cronograma de Execução (Meta, Etapa ou Fase)</h4>
+          <button type="button" class="btn btn-primario btn-sm" onclick="adicionarLinhaExecucao()">+ Adicionar Meta / Etapa</button>
+        </div>
+
+        <div style="overflow-x: auto; margin-bottom: 20px;">
+          <table class="tabela-padrao" id="tabela-cronograma-execucao">
+            <thead>
+              <tr>
+                <th>Meta</th>
+                <th>Etapa / Fase</th>
+                <th>Descrição</th>
+                <th style="width: 110px;">Unidade</th>
+                <th style="width: 90px;">Qtd</th>
+                <th style="width: 120px;">Início</th>
+                <th style="width: 120px;">Término</th>
+                <th style="width: 60px;">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-cronograma-execucao">
+              <% cronExec.forEach((row) => { %>
+                <tr>
+                  <td><input type="text" class="form-control form-control-sm ce-meta" value="<%= row.meta || '' %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm ce-etapa" value="<%= row.etapa_fase || '' %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm ce-desc" value="<%= row.descricao || '' %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm ce-unid" value="<%= row.unidade || '' %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm ce-qtd" value="<%= row.quantidade ?? 0 %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm ce-inicio" placeholder="Mês/Ano" value="<%= row.inicio || '' %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm ce-termino" placeholder="Mês/Ano" value="<%= row.termino || '' %>" /></td>
+                  <td style="text-align: center;">
+                    <button type="button" class="btn btn-sm" style="background: #dc3545; color: #fff;" onclick="removerLinhaTabela(this)">✕</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 4.2 CRONOGRAMA DE DESEMBOLSO DO CONCEDENTE -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+          <h4 style="margin: 0; color: var(--mpce-verde-escuro);">4.2 — Cronograma de Desembolso do Concedente</h4>
+          <button type="button" class="btn btn-primario btn-sm" onclick="adicionarLinhaDesembolso('concedente')">+ Adicionar Linha (Concedente)</button>
+        </div>
+
+        <div style="overflow-x: auto; margin-bottom: 20px;">
+          <table class="tabela-padrao" id="tabela-desembolso-concedente">
+            <thead>
+              <tr>
+                <th style="width: 115px;">Despesa</th>
+                <th style="min-width: 180px;">Meta</th>
+                <% for (let m = 1; m <= 12; m++) { %>
+                  <th style="min-width: 95px;">Mês <%= String(m).padStart(2, '0') %></th>
+                <% } %>
+                <th style="min-width: 110px;">Total Linha</th>
+                <th style="width: 60px;">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-desembolso-concedente">
+              <% desConcedente.forEach((row) => { %>
+                <% const meses = Array.isArray(row.meses) ? row.meses : Array(12).fill(0); %>
+                <tr>
+                  <td>
+                    <select class="form-control form-control-sm db-tipo">
+                      <option value="CORRENTE" <%= row.despesa === 'CORRENTE' ? 'selected' : '' %>>Corrente</option>
+                      <option value="CAPITAL" <%= row.despesa === 'CAPITAL' ? 'selected' : '' %>>Capital</option>
+                    </select>
+                  </td>
+                  <td><input type="text" class="form-control form-control-sm db-meta" value="<%= row.meta || '' %>" /></td>
+                  <% for (let m = 0; m < 12; m++) { %>
+                    <td>
+                      <input type="text" class="form-control form-control-sm db-mes" value="<%= fmtNumInput(meses[m]) %>" oninput="recalcularDesembolsosAnexo1()" />
+                    </td>
+                  <% } %>
+                  <td><strong class="db-total-linha">R$ <%= fmtNumInput(row.total_linha) %></strong></td>
+                  <td style="text-align: center;">
+                    <button type="button" class="btn btn-sm" style="background: #dc3545; color: #fff;" onclick="removerLinhaTabela(this, recalcularDesembolsosAnexo1)">✕</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <div style="margin-top: 8px; font-size: 13px; text-align: right;">
+            <strong>Total Concedente (4.2):</strong> <span id="a1_total_des_concedente">R$ 0,00</span>
+          </div>
+        </div>
+
+        <!-- 4.3 CRONOGRAMA DE DESEMBOLSO DA CONTRAPARTIDA -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+          <h4 style="margin: 0; color: var(--mpce-verde-escuro);">4.3 — Cronograma de Desembolso da Contrapartida (Órgãos Públicos / Opcional)</h4>
+          <button type="button" class="btn btn-secundario btn-sm" onclick="adicionarLinhaDesembolso('contrapartida')">+ Adicionar Linha (Contrapartida)</button>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="tabela-padrao" id="tabela-desembolso-contrapartida">
+            <thead>
+              <tr>
+                <th style="width: 115px;">Despesa</th>
+                <th style="min-width: 180px;">Meta</th>
+                <% for (let m = 1; m <= 12; m++) { %>
+                  <th style="min-width: 95px;">Mês <%= String(m).padStart(2, '0') %></th>
+                <% } %>
+                <th style="min-width: 110px;">Total Linha</th>
+                <th style="width: 60px;">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-desembolso-contrapartida">
+              <% desContrapartida.forEach((row) => { %>
+                <% const meses = Array.isArray(row.meses) ? row.meses : Array(12).fill(0); %>
+                <tr>
+                  <td>
+                    <select class="form-control form-control-sm db-tipo">
+                      <option value="CORRENTE" <%= row.despesa === 'CORRENTE' ? 'selected' : '' %>>Corrente</option>
+                      <option value="CAPITAL" <%= row.despesa === 'CAPITAL' ? 'selected' : '' %>>Capital</option>
+                    </select>
+                  </td>
+                  <td><input type="text" class="form-control form-control-sm db-meta" value="<%= row.meta || '' %>" /></td>
+                  <% for (let m = 0; m < 12; m++) { %>
+                    <td>
+                      <input type="text" class="form-control form-control-sm db-mes" value="<%= fmtNumInput(meses[m]) %>" oninput="recalcularDesembolsosAnexo1()" />
+                    </td>
+                  <% } %>
+                  <td><strong class="db-total-linha">R$ <%= fmtNumInput(row.total_linha) %></strong></td>
+                  <td style="text-align: center;">
+                    <button type="button" class="btn btn-sm" style="background: #dc3545; color: #fff;" onclick="removerLinhaTabela(this, recalcularDesembolsosAnexo1)">✕</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <div style="margin-top: 8px; font-size: 13px; text-align: right;">
+            <strong>Total Contrapartida (4.3):</strong> <span id="a1_total_des_contrapartida">R$ 0,00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 5: DETALHAMENTO DAS DESPESAS -->
+      <div id="aba-detalhamento" class="a1-aba-painel" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+          <h4 style="margin: 0; color: var(--mpce-verde-escuro);">5. Detalhamento das Despesas</h4>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primario btn-sm" style="background: #0d6efd; border-color: #0d6efd;" onclick="adicionarItemDetalhamento('CORRENTE')">
+              + Adicionar Despesa Corrente
+            </button>
+            <button type="button" class="btn btn-primario btn-sm" onclick="adicionarItemDetalhamento('CAPITAL')">
+              + Adicionar Despesa de Capital
+            </button>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto; margin-bottom: 14px;">
+          <table class="tabela-padrao" id="tabela-detalhamento-despesas">
+            <thead>
+              <tr>
+                <th style="width: 120px;">Código</th>
+                <th style="min-width: 220px;">Especificação</th>
+                <th style="width: 115px;">Tipo</th>
+                <th style="width: 100px;">Unidade</th>
+                <th style="width: 85px;">Qtd</th>
+                <th style="width: 125px;">Total (R$)</th>
+                <th style="width: 125px;">Concedente</th>
+                <th style="width: 125px;">Proponente</th>
+                <th style="width: 60px;">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-detalhamento-despesas">
+              <% detDespesas.forEach((item) => { %>
+                <tr>
+                  <td><input type="text" class="form-control form-control-sm det-codigo" value="<%= item.codigo || '00000.00.00' %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm det-espec" value="<%= item.especificacao || '' %>" /></td>
+                  <td>
+                    <select class="form-control form-control-sm det-tipo" onchange="recalcularDetalhamentoAnexo1()">
+                      <option value="CORRENTE" <%= item.tipo === 'CORRENTE' ? 'selected' : '' %>>Corrente</option>
+                      <option value="CAPITAL" <%= item.tipo === 'CAPITAL' ? 'selected' : '' %>>Capital</option>
+                    </select>
+                  </td>
+                  <td><input type="text" class="form-control form-control-sm det-unid" value="<%= item.unidade || '' %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm det-qtd" value="<%= item.quantidade ?? 1 %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm det-total" value="<%= fmtNumInput(item.valor_total) %>" oninput="recalcularDetalhamentoAnexo1()" /></td>
+                  <td><input type="text" class="form-control form-control-sm det-conc" value="<%= fmtNumInput(item.valor_concedente) %>" /></td>
+                  <td><input type="text" class="form-control form-control-sm det-prop" value="<%= fmtNumInput(item.valor_proponente) %>" /></td>
+                  <td style="text-align: center;">
+                    <button type="button" class="btn btn-sm" style="background: #dc3545; color: #fff;" onclick="removerLinhaTabela(this, recalcularDetalhamentoAnexo1)">✕</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="background: #f8faf9; border: 1px solid var(--cinza-borda); border-radius: 8px; padding: 12px 14px; font-size: 13px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+            <strong>TOTAL DESPESAS CORRENTES (5.1):</strong>
+            <span id="a1_tot_correntes">R$ 0,00</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+            <strong>TOTAL DESPESAS DE CAPITAL (5.2):</strong>
+            <span id="a1_tot_capital">R$ 0,00</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--cinza-borda); padding-top: 8px; font-size: 14px; color: var(--mpce-verde-escuro);">
+            <strong>TOTAL GERAL DO PROJETO (5.1 + 5.2):</strong>
+            <strong id="a1_tot_geral">R$ 0,00</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- RODAPÉ DE SALVAMENTO DO ANEXO 1 -->
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--cinza-borda); flex-wrap: wrap;">
+        <div id="anexo1-mensagem-feedback" style="font-size: 13px;"></div>
+        <button type="submit" class="btn btn-primario">
+          💾 Salvar Dados do Anexo 1
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function alternarBlocoAnexo1() {
+    const corpo = document.getElementById('corpo-anexo-1');
+    const btn = document.getElementById('btn-toggle-anexo-1');
+    if (!corpo) return;
+    const aberto = corpo.style.display === 'block';
+    corpo.style.display = aberto ? 'none' : 'block';
+    if (btn) {
+      btn.innerHTML = aberto ? '▼ Expandir Anexo 1 Editável' : '▲ Recolher Anexo 1 Editável';
+    }
+    if (!aberto) {
+      recalcularOrcamentoAnexo1();
+      recalcularDesembolsosAnexo1();
+      recalcularDetalhamentoAnexo1();
+    }
+  }
+
+  function trocarAbaAnexo1(abaId, btnClicado) {
+    document.querySelectorAll('.a1-aba-painel').forEach((p) => {
+      p.style.display = 'none';
+    });
+    const alvo = document.getElementById(abaId);
+    if (alvo) alvo.style.display = 'block';
+
+    document.querySelectorAll('.a1-aba-btn').forEach((b) => {
+      b.classList.remove('btn-primario');
+      b.classList.add('btn-secundario');
+    });
+    if (btnClicado) {
+      btnClicado.classList.remove('btn-secundario');
+      btnClicado.classList.add('btn-primario');
+    }
+  }
+
+  function _parseBR(val) {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+    if (!val) return 0;
+    const limpo = String(val)
+      .replace(/R\$/gi, '')
+      .replace(/\s+/g, '')
+      .replace(/\./g, '')
+      .replace(',', '.');
+    const n = parseFloat(limpo);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function _fmtBR(num) {
+    return Number(num || 0).toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function recalcularOrcamentoAnexo1() {
+    const cCorr = _parseBR(document.getElementById('a1_orc_conc_corrente')?.value);
+    const cCap = _parseBR(document.getElementById('a1_orc_conc_capital')?.value);
+    const cTot = Number((cCorr + cCap).toFixed(2));
+
+    const pC1 = _parseBR(document.getElementById('a1_orc_prop_c1')?.value);
+    const pC2 = _parseBR(document.getElementById('a1_orc_prop_c2')?.value);
+    const pTot = Number((pC1 + pC2).toFixed(2));
+
+    const geral = Number((cTot + pTot).toFixed(2));
+
+    const elCTot = document.getElementById('a1_orc_conc_total');
+    const elPTot = document.getElementById('a1_orc_prop_total');
+    const elGeral = document.getElementById('a1_orc_total_projeto');
+
+    if (elCTot) elCTot.value = _fmtBR(cTot);
+    if (elPTot) elPTot.value = _fmtBR(pTot);
+    if (elGeral) elGeral.textContent = 'R$ ' + _fmtBR(geral);
+  }
+
+  function adicionarLinhaExecucao() {
+    const tbody = document.getElementById('tbody-cronograma-execucao');
+    if (!tbody) return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="form-control form-control-sm ce-meta" /></td>
+      <td><input type="text" class="form-control form-control-sm ce-etapa" /></td>
+      <td><input type="text" class="form-control form-control-sm ce-desc" /></td>
+      <td><input type="text" class="form-control form-control-sm ce-unid" /></td>
+      <td><input type="text" class="form-control form-control-sm ce-qtd" value="0" /></td>
+      <td><input type="text" class="form-control form-control-sm ce-inicio" placeholder="Mês/Ano" /></td>
+      <td><input type="text" class="form-control form-control-sm ce-termino" placeholder="Mês/Ano" /></td>
+      <td style="text-align: center;">
+        <button type="button" class="btn btn-sm" style="background: #dc3545; color: #fff;" onclick="removerLinhaTabela(this)">✕</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  function adicionarLinhaDesembolso(alvo) {
+    const tbodyId = alvo === 'contrapartida' ? 'tbody-desembolso-contrapartida' : 'tbody-desembolso-concedente';
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+
+    let mesesInputs = '';
+    for (let i = 0; i < 12; i++) {
+      mesesInputs += `<td><input type="text" class="form-control form-control-sm db-mes" value="0,00" oninput="recalcularDesembolsosAnexo1()" /></td>`;
+    }
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <select class="form-control form-control-sm db-tipo">
+          <option value="CORRENTE">Corrente</option>
+          <option value="CAPITAL">Capital</option>
+        </select>
+      </td>
+      <td><input type="text" class="form-control form-control-sm db-meta" /></td>
+      ${mesesInputs}
+      <td><strong class="db-total-linha">R$ 0,00</strong></td>
+      <td style="text-align: center;">
+        <button type="button" class="btn btn-sm" style="background: #dc3545; color: #fff;" onclick="removerLinhaTabela(this, recalcularDesembolsosAnexo1)">✕</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+    recalcularDesembolsosAnexo1();
+  }
+
+  function recalcularDesembolsosAnexo1() {
+    const calcTabela = (tbodyId, spanTotalId) => {
+      let somaGeral = 0;
+      document.querySelectorAll(`#${tbodyId} tr`).forEach((tr) => {
+        let somaLinha = 0;
+        tr.querySelectorAll('.db-mes').forEach((inp) => {
+          somaLinha += _parseBR(inp.value);
+        });
+        somaLinha = Number(somaLinha.toFixed(2));
+        somaGeral = Number((somaGeral + somaLinha).toFixed(2));
+        const spanLinha = tr.querySelector('.db-total-linha');
+        if (spanLinha) spanLinha.textContent = 'R$ ' + _fmtBR(somaLinha);
+      });
+      const elTotal = document.getElementById(spanTotalId);
+      if (elTotal) elTotal.textContent = 'R$ ' + _fmtBR(somaGeral);
+    };
+
+    calcTabela('tbody-desembolso-concedente', 'a1_total_des_concedente');
+    calcTabela('tbody-desembolso-contrapartida', 'a1_total_des_contrapartida');
+  }
+
+  function adicionarItemDetalhamento(tipoPadrao) {
+    const tbody = document.getElementById('tbody-detalhamento-despesas');
+    if (!tbody) return;
+    const tipo = tipoPadrao === 'CAPITAL' ? 'CAPITAL' : 'CORRENTE';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="form-control form-control-sm det-codigo" value="00000.00.00" /></td>
+      <td><input type="text" class="form-control form-control-sm det-espec" /></td>
+      <td>
+        <select class="form-control form-control-sm det-tipo" onchange="recalcularDetalhamentoAnexo1()">
+          <option value="CORRENTE" ${tipo === 'CORRENTE' ? 'selected' : ''}>Corrente</option>
+          <option value="CAPITAL" ${tipo === 'CAPITAL' ? 'selected' : ''}>Capital</option>
+        </select>
+      </td>
+      <td><input type="text" class="form-control form-control-sm det-unid" value="Unidade" /></td>
+      <td><input type="text" class="form-control form-control-sm det-qtd" value="1" /></td>
+      <td><input type="text" class="form-control form-control-sm det-total" value="0,00" oninput="recalcularDetalhamentoAnexo1()" /></td>
+      <td><input type="text" class="form-control form-control-sm det-conc" value="0,00" /></td>
+      <td><input type="text" class="form-control form-control-sm det-prop" value="0,00" /></td>
+      <td style="text-align: center;">
+        <button type="button" class="btn btn-sm" style="background: #dc3545; color: #fff;" onclick="removerLinhaTabela(this, recalcularDetalhamentoAnexo1)">✕</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+    recalcularDetalhamentoAnexo1();
+  }
+
+  function recalcularDetalhamentoAnexo1() {
+    let correntes = 0;
+    let capital = 0;
+
+    document.querySelectorAll('#tbody-detalhamento-despesas tr').forEach((tr) => {
+      const tipo = tr.querySelector('.det-tipo')?.value || 'CORRENTE';
+      const total = _parseBR(tr.querySelector('.det-total')?.value);
+      if (tipo === 'CAPITAL') {
+        capital = Number((capital + total).toFixed(2));
+      } else {
+        correntes = Number((correntes + total).toFixed(2));
+      }
+    });
+
+    const geral = Number((correntes + capital).toFixed(2));
+    const elCorr = document.getElementById('a1_tot_correntes');
+    const elCap = document.getElementById('a1_tot_capital');
+    const elGeral = document.getElementById('a1_tot_geral');
+
+    if (elCorr) elCorr.textContent = 'R$ ' + _fmtBR(correntes);
+    if (elCap) elCap.textContent = 'R$ ' + _fmtBR(capital);
+    if (elGeral) elGeral.textContent = 'R$ ' + _fmtBR(geral);
+  }
+
+  function removerLinhaTabela(btn, callbackRecalculo) {
+    const tr = btn.closest('tr');
+    if (tr) tr.remove();
+    if (typeof callbackRecalculo === 'function') callbackRecalculo();
+  }
+
+  function _coletarDesembolso(tbodyId) {
+    const linhas = [];
+    document.querySelectorAll(`#${tbodyId} tr`).forEach((tr) => {
+      const meses = [];
+      tr.querySelectorAll('.db-mes').forEach((inp) => meses.push(_parseBR(inp.value)));
+      linhas.push({
+        despesa: tr.querySelector('.db-tipo')?.value || 'CORRENTE',
+        meta: tr.querySelector('.db-meta')?.value || '',
+        meses
+      });
+    });
+    return linhas;
+  }
+
+  async function salvarAnexo1Completo(event, prestacaoId) {
+    event.preventDefault();
+    const feedback = document.getElementById('anexo1-mensagem-feedback');
+    if (feedback) {
+      feedback.style.color = '#0056b3';
+      feedback.textContent = 'Salvando dados do Anexo 1...';
+    }
+
+    const esferas = [];
+    document.querySelectorAll('.a1-exec-esfera:checked').forEach((cb) => esferas.push(cb.value));
+
+    const cronogramaExecucao = [];
+    document.querySelectorAll('#tbody-cronograma-execucao tr').forEach((tr) => {
+      cronogramaExecucao.push({
+        meta: tr.querySelector('.ce-meta')?.value || '',
+        etapa_fase: tr.querySelector('.ce-etapa')?.value || '',
+        descricao: tr.querySelector('.ce-desc')?.value || '',
+        unidade: tr.querySelector('.ce-unid')?.value || '',
+        quantidade: _parseBR(tr.querySelector('.ce-qtd')?.value),
+        inicio: tr.querySelector('.ce-inicio')?.value || '',
+        termino: tr.querySelector('.ce-termino')?.value || ''
+      });
+    });
+
+    const detalhamentoDespesas = [];
+    document.querySelectorAll('#tbody-detalhamento-despesas tr').forEach((tr) => {
+      detalhamentoDespesas.push({
+        codigo: tr.querySelector('.det-codigo')?.value || '',
+        especificacao: tr.querySelector('.det-espec')?.value || '',
+        tipo: tr.querySelector('.det-tipo')?.value || 'CORRENTE',
+        unidade: tr.querySelector('.det-unid')?.value || '',
+        quantidade: _parseBR(tr.querySelector('.det-qtd')?.value),
+        valor_total: _parseBR(tr.querySelector('.det-total')?.value),
+        valor_concedente: _parseBR(tr.querySelector('.det-conc')?.value),
+        valor_proponente: _parseBR(tr.querySelector('.det-prop')?.value)
+      });
+    });
+
+    const bodyPayload = {
+      proponente: {
+        orgao_entidade: document.getElementById('a1_prop_orgao')?.value || '',
+        cnpj: document.getElementById('a1_prop_cnpj')?.value || '',
+        endereco: document.getElementById('a1_prop_endereco')?.value || '',
+        cidade: document.getElementById('a1_prop_cidade')?.value || '',
+        uf: document.getElementById('a1_prop_uf')?.value || 'CE',
+        cep: document.getElementById('a1_prop_cep')?.value || '',
+        telefone: document.getElementById('a1_prop_telefone')?.value || '',
+        email: document.getElementById('a1_prop_email')?.value || '',
+        responsavel_nome: document.getElementById('a1_resp_nome')?.value || '',
+        responsavel_cpf: document.getElementById('a1_resp_cpf')?.value || '',
+        responsavel_ci_orgao: document.getElementById('a1_resp_ci')?.value || '',
+        responsavel_cargo: document.getElementById('a1_resp_cargo')?.value || '',
+        responsavel_funcao: document.getElementById('a1_resp_funcao')?.value || '',
+        responsavel_matricula: document.getElementById('a1_resp_matricula')?.value || '',
+        responsavel_endereco: document.getElementById('a1_resp_endereco')?.value || '',
+        responsavel_cep: document.getElementById('a1_resp_cep')?.value || '',
+        coordenador_nome: document.getElementById('a1_coord_nome')?.value || '',
+        coordenador_cpf: document.getElementById('a1_coord_cpf')?.value || '',
+        coordenador_email: document.getElementById('a1_coord_email')?.value || '',
+        coordenador_fone: document.getElementById('a1_coord_fone')?.value || '',
+        data_preenchimento: document.getElementById('a1_prop_data')?.value || ''
+      },
+      executora: {
+        aplicavel: Boolean(document.getElementById('a1_exec_aplicavel')?.checked),
+        entidade_executora: document.getElementById('a1_exec_entidade')?.value || '',
+        cnpj: document.getElementById('a1_exec_cnpj')?.value || '',
+        fone_fax: document.getElementById('a1_exec_fone')?.value || '',
+        representante_legal: document.getElementById('a1_exec_rep')?.value || '',
+        cpf: document.getElementById('a1_exec_cpf')?.value || '',
+        cargo: document.getElementById('a1_exec_cargo')?.value || '',
+        funcao: document.getElementById('a1_exec_funcao')?.value || '',
+        endereco_residencial: document.getElementById('a1_exec_endereco')?.value || '',
+        cep: document.getElementById('a1_exec_cep')?.value || '',
+        fone_residencial: document.getElementById('a1_exec_fone_res')?.value || '',
+        email: document.getElementById('a1_exec_email')?.value || '',
+        natureza_esfera: esferas,
+        natureza_participacao: document.getElementById('a1_exec_natureza')?.value || '',
+        outras_fontes: document.getElementById('a1_exec_fontes')?.value || ''
+      },
+      orcamento: {
+        concedente_corrente: _parseBR(document.getElementById('a1_orc_conc_corrente')?.value),
+        concedente_capital: _parseBR(document.getElementById('a1_orc_conc_capital')?.value),
+        proponente_financeiro_c1: _parseBR(document.getElementById('a1_orc_prop_c1')?.value),
+        proponente_bens_c2: _parseBR(document.getElementById('a1_orc_prop_c2')?.value)
+      },
+      cronogramaExecucao,
+      desembolsoConcedente: _coletarDesembolso('tbody-desembolso-concedente'),
+      desembolsoContrapartida: _coletarDesembolso('tbody-desembolso-contrapartida'),
+      detalhamentoDespesas
+    };
+
+    try {
+      const resp = await fetch(`/osc/prestacao/${prestacaoId}/anexo1/salvar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyPayload)
+      });
+      const json = await resp.json();
+
+      if (!resp.ok || !json.sucesso) {
+        if (feedback) {
+          feedback.style.color = '#dc3545';
+          feedback.textContent = json.mensagem || 'Erro ao salvar dados do Anexo 1.';
+        }
+        return;
+      }
+
+      if (feedback) {
+        feedback.style.color = 'var(--mpce-verde-escuro)';
+        feedback.textContent = json.mensagem || 'Dados do Anexo 1 salvos com sucesso!';
+      }
+
+      const statusTopo = document.getElementById('anexo1-status-topo');
+      if (statusTopo) {
+        statusTopo.innerHTML = `
+          <span class="badge-doc badge-ok">Salvo</span>
+          <span style="color: var(--texto-secundario); margin-left: 6px;">
+            Dados atualizados com sucesso.
+          </span>
+        `;
+      }
+    } catch (err) {
+      if (feedback) {
+        feedback.style.color = '#dc3545';
+        feedback.textContent = 'Falha de comunicação ao salvar os dados do Anexo 1.';
+      }
+    }
+  }
+</script>

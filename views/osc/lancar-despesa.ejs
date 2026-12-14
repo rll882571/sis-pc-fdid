@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/dashboard.css" />
   <link rel="stylesheet" href="/css/plano-trabalho-a4.css" />
+  <link rel="stylesheet" href="/css/anexo-1-editavel.css" />
 </head>
 <body>
   <%- include('../partials/header') %>
@@ -48,520 +49,76 @@
       <textarea id="tr_json_banco" style="display: none;"><%= despesaAtual && despesaAtual.descricao_detalhada ? despesaAtual.descricao_detalhada : '' %></textarea>
 
       <div class="workspace-duas-colunas">
-        <!-- COLUNA ESQUERDA: ANEXO 2 (ÚNICO) + ANEXOS 3 EMPILHADOS -->
+        <!-- COLUNA ESQUERDA: ANEXO 1 EDITÁVEL + ANEXO 2 (ÚNICO) + ANEXOS 3 EMPILHADOS -->
         <div>
-          <!-- BARRA DE CONTROLE DO ANEXO 2 -->
-          <div class="card" style="padding: 12px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <strong style="color: var(--mpce-verde-escuro);">1. Plano de Trabalho do Projeto (Anexo 2)</strong>
-              <span style="font-size: 12px; color: var(--texto-secundario); margin-left: 8px;">Documento único do projeto</span>
+          <!-- FORMULÁRIO MODULAR DO ANEXO 1 EDITÁVEL -->
+          <%- include('../partials/bloco-anexo-1', {
+            prestacao,
+            anexo1Dados: typeof anexo1Dados !== 'undefined' ? anexo1Dados : null,
+            fmtMoeda
+          }) %>
+
+          <!-- BARRA DE CONTROLE, UPLOAD E VISUALIZADOR DO ANEXO 2 -->
+          <div class="card" style="padding: 14px 16px; margin-bottom: 12px; border-left: 4px solid var(--mpce-verde-escuro);">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div>
+                <strong style="color: var(--mpce-verde-escuro); font-size: 14px;">2. Plano de Trabalho do Projeto (Anexo 2)</strong>
+                <div id="status-anexo-2-arquivo" style="font-size: 12px; margin-top: 4px;">
+                  <% if (typeof anexo2Arquivo !== 'undefined' && anexo2Arquivo) { %>
+                    <span class="badge-doc badge-ok">Anexado</span>
+                    <a href="<%= anexo2Arquivo.caminho_arquivo %>" target="_blank" style="margin-left: 6px; font-weight: 600; color: var(--mpce-verde-escuro);">
+                      <%= anexo2Arquivo.nome_original %>
+                    </a>
+                  <% } else { %>
+                    <span style="color: var(--texto-secundario);">Anexe o documento assinado (PDF, imagem ou DOCX) para visualizar aqui.</span>
+                  <% } %>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <label class="btn btn-primario btn-sm" style="cursor: pointer; margin: 0;">
+                  <%= (typeof anexo2Arquivo !== 'undefined' && anexo2Arquivo) ? 'Substituir Arquivo (Anexo 2)' : '📎 Anexar Documento (Anexo 2)' %>
+                  <input type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" style="display: none;" onchange="enviarArquivoAnexo2(this, '<%= prestacao.id %>')" />
+                </label>
+
+                <button type="button" id="btn-toggle-anexo-2" class="btn btn-secundario btn-sm" onclick="alternarVisualizadorAnexo2()">
+                  ▼ Expandir Anexo 2 (Plano de Trabalho)
+                </button>
+              </div>
             </div>
-            <button type="button" id="btn-toggle-anexo-2" class="btn btn-secundario btn-sm" onclick="alternarVisibilidadeAnexo2()">
-              ▼ Expandir Anexo 2 (Plano de Trabalho)
-            </button>
-          </div>
 
-          <!-- FOLHA A4: ANEXO 2 - PLANO DE TRABALHO DO PROJETO -->
-          <div class="a4-page" id="folha-anexo-2" style="display: none;">
-            <header class="document-header">
-              <p>MINISTÉRIO PÚBLICO DO ESTADO DO CEARÁ</p>
-              <p>FUNDO DE DEFESA DOS DIREITOS DIFUSOS</p>
-              <p>CONSELHO ESTADUAL GESTOR</p>
-              <p class="sub-header">CEG/FDID</p>
-            </header>
-
-            <section class="title-section">
-              <h1>ANEXO 2</h1>
-              <h2>PLANO DE TRABALHO DO PROJETO</h2>
-            </section>
-
-            <section class="form-section">
-              <h3>1- SOBRE A ENTIDADE PROPONENTE</h3>
-
-              <div class="form-grid">
-                <div class="cell col-8">
-                  <label>Órgão/ Entidade Proponente</label>
-                  <input type="text" id="prop-entidade">
-                </div>
-                <div class="cell col-4">
-                  <label>CNPJ</label>
-                  <input type="text" id="prop-cnpj" class="cnpj-input" placeholder="00.000.000/0000-00" maxlength="18">
-                </div>
-
-                <div class="cell col-12">
-                  <label>Endereço</label>
-                  <input type="text" id="prop-endereco">
-                </div>
-
-                <div class="cell col-3">
-                  <label>Cidade</label>
-                  <input type="text" id="prop-cidade">
-                </div>
-                <div class="cell col-1">
-                  <label>UF</label>
-                  <input type="text" id="prop-uf" value="CE" readonly class="center-text" style="background-color: #f0f0f0; font-weight: bold;">
-                </div>
-                <div class="cell col-2">
-                  <label>CEP</label>
-                  <input type="text" id="prop-cep" class="cep-input" placeholder="00000-000" maxlength="9">
-                </div>
-                <div class="cell col-2">
-                  <label>DDD/Telefone</label>
-                  <input type="text" id="prop-telefone">
-                </div>
-                <div class="cell col-4">
-                  <label>E-mail</label>
-                  <input type="email" id="prop-email">
-                </div>
-
-                <div class="cell col-9">
-                  <label>Nome do Responsável pela Entidade</label>
-                  <input type="text" id="resp-nome">
-                </div>
-                <div class="cell col-3">
-                  <label>CPF</label>
-                  <input type="text" id="resp-cpf" class="cpf-input" placeholder="000.000.000-00" maxlength="14">
-                </div>
-
-                <div class="cell col-3">
-                  <label>CI/Órgão Exp.</label>
-                  <input type="text" id="resp-ci">
-                </div>
-                <div class="cell col-3">
-                  <label>Cargo</label>
-                  <input type="text" id="resp-cargo">
-                </div>
-                <div class="cell col-3">
-                  <label>Função</label>
-                  <input type="text" id="resp-funcao">
-                </div>
-                <div class="cell col-3">
-                  <label>Matrícula</label>
-                  <input type="text" id="resp-matricula">
-                </div>
-
-                <div class="cell col-9">
-                  <label>Endereço (Residencial)</label>
-                  <input type="text" id="resp-endereco-res">
-                </div>
-                <div class="cell col-3">
-                  <label>CEP</label>
-                  <input type="text" id="resp-cep-res" class="cep-input" placeholder="00000-000" maxlength="9">
-                </div>
-
-                <div class="cell col-8">
-                  <label>Coordenador(a) do Projeto:</label>
-                  <input type="text" id="coord-nome">
-                </div>
-                <div class="cell col-4">
-                  <label>CPF</label>
-                  <input type="text" id="coord-cpf" class="cpf-input" placeholder="000.000.000-00" maxlength="14">
-                </div>
-
-                <div class="cell col-6">
-                  <label>E-mail:</label>
-                  <input type="email" id="coord-email">
-                </div>
-                <div class="cell col-6">
-                  <label>Fone/fax:</label>
-                  <input type="text" id="coord-fone">
-                </div>
-
-                <div class="cell col-6">
-                  <label>Data:</label>
-                  <input type="date" id="prop-data">
-                </div>
-                <div class="cell col-6" style="display: flex; flex-direction: column; justify-content: flex-end;">
-                  <label>Assinatura:</label>
-                  <div style="border-bottom: 1px solid #000; margin-top: 25px; height: 1px;"></div>
-                </div>
-              </div>
-            </section>
-
-            <section class="form-section">
-              <h3>2- IDENTIFICAÇÃO DA ENTIDADE EXECUTORA NÃO CELEBRANTE DA PARCERIA</h3>
-
-              <div class="form-grid">
-                <div class="cell col-6">
-                  <label>Entidade Executora:</label>
-                  <input type="text" id="exec-entidade">
-                </div>
-                <div class="cell col-3">
-                  <label>CNPJ</label>
-                  <input type="text" id="exec-cnpj" class="cnpj-input" placeholder="00.000.000/0000-00" maxlength="18">
-                </div>
-                <div class="cell col-3">
-                  <label>Fone/fax:</label>
-                  <input type="text" id="exec-fone">
-                </div>
-
-                <div class="cell col-9">
-                  <label>Representante Legal:</label>
-                  <input type="text" id="exec-rep-nome">
-                </div>
-                <div class="cell col-3">
-                  <label>CPF</label>
-                  <input type="text" id="exec-rep-cpf" class="cpf-input" placeholder="000.000.000-00" maxlength="14">
-                </div>
-
-                <div class="cell col-6">
-                  <label>Cargo:</label>
-                  <input type="text" id="exec-rep-cargo">
-                </div>
-                <div class="cell col-6">
-                  <label>Função:</label>
-                  <input type="text" id="exec-rep-funcao">
-                </div>
-
-                <div class="cell col-6">
-                  <label>Endereço residencial:</label>
-                  <input type="text" id="exec-rep-endereco">
-                </div>
-                <div class="cell col-3">
-                  <label>CEP</label>
-                  <input type="text" id="exec-rep-cep" class="cep-input" placeholder="00000-000" maxlength="9">
-                </div>
-                <div class="cell col-3">
-                  <label>Fone/fax:</label>
-                  <input type="text" id="exec-rep-fone">
-                </div>
-
-                <div class="cell col-6">
-                  <div class="checkbox-group">
-                    <label class="check-item"><input type="checkbox" id="exec-tipo-fed"> Fed.</label>
-                    <label class="check-item"><input type="checkbox" id="exec-tipo-est"> Est.</label>
-                    <label class="check-item"><input type="checkbox" id="exec-tipo-mun"> Mun.</label>
-                    <label class="check-item"><input type="checkbox" id="exec-tipo-ong"> ONG</label>
-                    <label class="check-item"><input type="checkbox" id="exec-tipo-outros"> Outros</label>
+            <!-- ÁREA EXPANSÍVEL QUE EXIBE O ARQUIVO ANEXADO -->
+            <div id="visualizador-anexo-2" style="display: none; margin-top: 14px; border-top: 1px solid var(--cinza-borda); padding-top: 14px;">
+              <% if (typeof anexo2Arquivo !== 'undefined' && anexo2Arquivo) { %>
+                <% const ext2 = anexo2Arquivo.nome_original.split('.').pop().toLowerCase(); %>
+                <% if (ext2 === 'pdf') { %>
+                  <iframe src="<%= anexo2Arquivo.caminho_arquivo %>" style="width: 100%; height: 780px; border: 1px solid #ccc; border-radius: 6px;"></iframe>
+                <% } else if (['png', 'jpg', 'jpeg'].includes(ext2)) { %>
+                  <div style="text-align: center;">
+                    <img src="<%= anexo2Arquivo.caminho_arquivo %>" alt="Anexo 2" style="max-width: 100%; max-height: 780px; border: 1px solid #ccc; border-radius: 6px;" />
                   </div>
-                </div>
-                <div class="cell col-6">
-                  <label>E-mail:</label>
-                  <input type="email" id="exec-email">
-                </div>
-
-                <div class="cell col-12">
-                  <label>Natureza da Participação:</label>
-                  <input type="text" id="exec-natureza">
-                </div>
-
-                <div class="cell col-12">
-                  <label>Outras Fontes:</label>
-                  <input type="text" id="exec-outras-fontes">
-                </div>
-              </div>
-            </section>
-
-            <section class="form-section">
-              <h3>3- ORÇAMENTO</h3>
-              <h4>3.1- RESUMO</h4>
-
-              <div class="budget-grid">
-                <div class="budget-row header-row">
-                  <span class="label">3.1 – CONCEDENTE/VALOR</span>
-                  <div class="value-input">R$: <input type="text" id="resumo-concedente" class="money-input-budget bold-text" readonly placeholder="0,00"></div>
-                </div>
-                <div class="budget-row">
-                  <span class="label">Despesas Correntes:</span>
-                  <div class="value-input">R$: <input type="text" id="resumo-despesas-correntes" class="money-input-budget" placeholder="0,00"></div>
-                </div>
-                <div class="budget-row">
-                  <span class="label">Despesas de Capital:</span>
-                  <div class="value-input">R$: <input type="text" id="resumo-despesas-capital" class="money-input-budget" placeholder="0,00"></div>
-                </div>
-
-                <div class="budget-row header-row">
-                  <span class="label">3.2 – PROPONENTE/VALOR (opcional)</span>
-                  <div class="value-input">R$: <input type="text" id="resumo-proponente" class="money-input-budget bold-text" readonly placeholder="0,00"></div>
-                </div>
-                <div class="budget-row">
-                  <span class="label">Recursos Financeiros (C1)</span>
-                  <div class="value-input">R$: <input type="text" class="money-input-budget" placeholder="0,00"></div>
-                </div>
-                <div class="budget-row">
-                  <span class="label">Bens e Serviços economicamente mensuráveis (C2)</span>
-                  <div class="value-input">R$: <input type="text" class="money-input-budget" placeholder="0,00"></div>
-                </div>
-
-                <div class="budget-row total-row">
-                  <span class="label">3.3 – VALOR TOTAL DO PROJETO (3.1+3.2):</span>
-                  <div class="value-input">R$: <input type="text" id="resumo-total-projeto" readonly placeholder="0,00"></div>
-                </div>
-              </div>
-            </section>
-
-            <section class="form-section">
-              <h3>4- CRONOGRAMA</h3>
-              <h4>4.1- CRONOGRAMA DE EXECUÇÃO (META, ETAPA OU FASE)</h4>
-
-              <table class="dynamic-table" id="cronograma-table">
-                <thead>
-                  <tr>
-                    <th rowspan="2">Meta</th>
-                    <th rowspan="2">Etapa Fase</th>
-                    <th rowspan="2">Descrição</th>
-                    <th colspan="2">Indicador Físico</th>
-                    <th colspan="2">Duração</th>
-                    <th rowspan="2" class="no-print coluna-acoes">Ações</th>
-                  </tr>
-                  <tr>
-                    <th>Unidade</th>
-                    <th>Qtd</th>
-                    <th>Início</th>
-                    <th>Término</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><div class="editable" contenteditable="true"></div></td>
-                    <td><div class="editable" contenteditable="true"></div></td>
-                    <td><div class="editable" contenteditable="true"></div></td>
-                    <td><input type="text"></td>
-                    <td><input type="text"></td>
-                    <td><input type="text"></td>
-                    <td><input type="text"></td>
-                    <td class="no-print coluna-acoes">
-                      <button type="button" class="btn-remove" onclick="removeRow(this)">×</button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div class="table-actions no-print">
-                <button type="button" id="add-row-btn" onclick="addRow()">+ Adicionar Nova Linha</button>
-              </div>
-            </section>
-
-            <section class="form-section">
-              <h4>4.2- CRONOGRAMA DE DESEMBOLSO DO CONCEDENTE</h4>
-
-              <!-- TABELA 1: MÊS 01 AO 06 -->
-              <table class="dynamic-table static-table" id="tabela-desembolso-concedente-1">
-                <thead>
-                  <tr>
-                    <th>Despesa</th>
-                    <th>Meta</th>
-                    <th>MÊS 01</th>
-                    <th>MÊS 02</th>
-                    <th>MÊS 03</th>
-                    <th>MÊS 04</th>
-                    <th>MÊS 05</th>
-                    <th>MÊS 06</th>
-                    <th class="no-print coluna-acoes">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-desembolso-concedente-1">
-                  <!-- Linhas inseridas dinamicamente via JS -->
-                </tbody>
-              </table>
-
-              <!-- TABELA 2: MÊS 07 AO 12 -->
-              <table class="dynamic-table static-table" id="tabela-desembolso-concedente-2" style="margin-top: 10px;">
-                <thead>
-                  <tr>
-                    <th>Despesa</th>
-                    <th>Meta</th>
-                    <th>MÊS 07</th>
-                    <th>MÊS 08</th>
-                    <th>MÊS 09</th>
-                    <th>MÊS 10</th>
-                    <th>MÊS 11</th>
-                    <th>MÊS 12</th>
-                    <th class="no-print coluna-acoes">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-desembolso-concedente-2">
-                  <!-- Linhas inseridas dinamicamente via JS -->
-                </tbody>
-              </table>
-
-              <!-- BOTÕES PARA ADICIONAR LINHAS NO 4.2 -->
-              <div class="table-actions no-print cronograma-botoes-container">
-                <div class="cronograma-linha-botoes">
-                  <button type="button" class="btn-corrente-m" onclick="addLinhaTabelaUnica('tabela-desembolso-concedente-1', 'corrente')">Add Corrente - semestre 1</button>
-                  <button type="button" class="btn-capital-m" onclick="addLinhaTabelaUnica('tabela-desembolso-concedente-1', 'capital')">Add Capital - semestre 1</button>
-                </div>
-
-                <div class="cronograma-linha-botoes">
-                  <button type="button" class="btn-corrente-m" onclick="addLinhaTabelaUnica('tabela-desembolso-concedente-2', 'corrente')">Add Corrente - semestre 2</button>
-                  <button type="button" class="btn-capital-m" onclick="addLinhaTabelaUnica('tabela-desembolso-concedente-2', 'capital')">Add Capital - semestre 2</button>
-                </div>
-              </div>
-            </section>
-
-            <section class="form-section" id="secao-contrapartida-4-3">
-              <h4>4.3- CRONOGRAMA DE DESEMBOLSO DA CONTRAPARTIDA (somente para Órgãos Públicos)</h4>
-
-              <table class="static-table">
-                <thead>
-                  <tr>
-                    <th>Despesa</th>
-                    <th>Meta</th>
-                    <th>MÊS 01</th>
-                    <th>MÊS 02</th>
-                    <th>MÊS 03</th>
-                    <th>MÊS 04</th>
-                    <th>MÊS 05</th>
-                    <th>MÊS 06</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Corrente</td>
-                    <td><div class="editable" contenteditable="true"></div></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                  </tr>
-                  <tr>
-                    <td>Capital</td>
-                    <td><div class="editable" contenteditable="true"></div></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <table class="static-table" style="margin-top: 10px;">
-                <thead>
-                  <tr>
-                    <th>Despesa</th>
-                    <th>Meta</th>
-                    <th>MÊS 07</th>
-                    <th>MÊS 08</th>
-                    <th>MÊS 09</th>
-                    <th>MÊS 10</th>
-                    <th>MÊS 11</th>
-                    <th>MÊS 12</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Corrente</td>
-                    <td><div class="editable" contenteditable="true"></div></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                  </tr>
-                  <tr>
-                    <td>Capital</td>
-                    <td><div class="editable" contenteditable="true"></div></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                    <td><input type="text" class="money-mask" placeholder="0,00"></td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
-
-            <section class="form-section">
-              <h3>5- DETALHAMENTO DAS DESPESAS</h3>
-
-              <table class="dynamic-table" id="tabela-despesas-unica">
-                <thead>
-                  <tr class="gray-header">
-                    <th colspan="3">Descrição</th>
-                    <th colspan="2">Indicador Físico</th>
-                    <th colspan="2">Indicador Financeiro (R$)</th>
-                  </tr>
-                  <tr class="gray-header">
-                    <th>Código</th>
-                    <th>Especificação</th>
-                    <th>Unidade</th>
-                    <th>Quantidade</th>
-                    <th>Total</th>
-                    <th>Concedente</th>
-                    <th>Proponente</th>
-                  </tr>
-                </thead>
-                <tbody>
-                </tbody>
-                <tfoot>
-                  <tr class="subtotal-row">
-                    <td colspan="4" style="text-align: right; font-weight: bold;">TOTAL DESPESAS CORRENTES (5.1):</td>
-                    <td><input type="text" id="total-corrente-geral" value="0,00" readonly></td>
-                    <td><input type="text" id="total-corrente-conced" value="0,00" readonly></td>
-                    <td><input type="text" id="total-corrente-propon" value="0,00" readonly></td>
-                    <td class="no-print coluna-acoes"></td>
-                  </tr>
-                  <tr class="subtotal-row">
-                    <td colspan="4" style="text-align: right; font-weight: bold;">TOTAL DESPESAS DE CAPITAL (5.2):</td>
-                    <td><input type="text" id="total-capital-geral" value="0,00" readonly></td>
-                    <td><input type="text" id="total-capital-conced" value="0,00" readonly></td>
-                    <td><input type="text" id="total-capital-propon" value="0,00" readonly></td>
-                    <td class="no-print"></td>
-                  </tr>
-                  <tr class="total-geral-final">
-                    <td colspan="4" style="text-align: right; font-weight: bold; background-color: #eee;">TOTAL GERAL DO PROJETO (5.1 + 5.2):</td>
-                    <td style="background-color: #eee;"><input type="text" id="total-projeto-geral" value="0,00" readonly style="font-weight: bold;"></td>
-                    <td style="background-color: #eee;"><input type="text" id="total-projeto-conced" value="0,00" readonly></td>
-                    <td style="background-color: #eee;"><input type="text" id="total-projeto-propon" value="0,00" readonly></td>
-                    <td class="no-print" style="background-color: #eee;"></td>
-                  </tr>
-                </tfoot>
-              </table>
-
-              <div class="table-actions no-print" style="margin-top: 15px; display: flex; gap: 10px;">
-                <button type="button" onclick="addLinhaUnica('corrente')" style="background-color: #0056b3; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">
-                  + Adicionar Despesa Corrente
-                </button>
-                <button type="button" onclick="addLinhaUnica('capital')" style="background-color: #28a745; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">
-                  + Adicionar Despesa de Capital
-                </button>
-              </div>
-            </section>
-
-            <section class="form-section">
-              <h3>6- DECLARAÇÃO DO REPRESENTANTE LEGAL</h3>
-              <div class="declaration-box">
-                <p>
-                  Declaro, como representante legal, para fins de prova junto ao Conselho Estadual Gestor do Fundo dos Direitos
-                  Difusos – CEG/FDID e à Procuradoria-Geral de Justiça, que não possuo vínculo com Órgãos da Administração
-                  Pública Federal, Estadual e Municipal, para os efeitos e sob as penas de lei.
-                </p>
-              </div>
-
-              <div class="signature-container">
-                <div class="sig-left">
-                  <p>Pede deferimento</p>
-                </div>
-
-                <div class="sig-row">
-                  <div class="sig-field">
-                    <input type="text" placeholder="Fortaleza - CE, ___ de ________ de 2026">
-                    <label>Local e Data</label>
+                <% } else { %>
+                  <div style="padding: 16px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; text-align: center;">
+                    <p style="margin-bottom: 10px;">Arquivo Word (<strong><%= anexo2Arquivo.nome_original %></strong>) anexado.</p>
+                    <a href="<%= anexo2Arquivo.caminho_arquivo %>" target="_blank" class="btn btn-primario btn-sm">⬇ Baixar / Abrir Documento</a>
                   </div>
-
-                  <div class="sig-field">
-                    <div style="border-bottom: 1px solid #000; margin-top: 25px; height: 1px;"></div>
-                    <label>Assinatura / Nome do Representante</label>
-                  </div>
+                <% } %>
+              <% } else { %>
+                <div style="padding: 20px; background: #f8f9fa; border: 1px dashed #ccc; border-radius: 6px; text-align: center; color: var(--texto-secundario);">
+                  Nenhum arquivo anexado ainda. Clique em <strong>"📎 Anexar Documento (Anexo 2)"</strong> acima para enviar e visualizar o documento aqui.
                 </div>
-              </div>
-            </section>
+              <% } %>
+            </div>
           </div>
 
           <!-- BARRA DE TÍTULO DA SEÇÃO DE TERMOS DE REFERÊNCIA (ANEXO 3) -->
           <div class="card" style="padding: 14px 16px; margin-bottom: 14px; border-left: 4px solid var(--mpce-verde-principal); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
             <div>
               <strong style="color: var(--mpce-verde-escuro); font-size: 14px;">
-                2. Termos de Referência de Bens e/ou Serviços (Anexo 3)
+                3. Termos de Referência de Bens e/ou Serviços (Anexo 3)
               </strong>
               <div style="font-size: 12px; color: var(--texto-secundario); margin-top: 2px;">
-                Cada Termo de Referência salvo fica empilhado abaixo com suas respectivas cotações e comprovantes.
+                Cada Termo de Referência salvo fica empilhado abaixo com seu arquivo anexado e opção de expandir/recolher.
               </div>
             </div>
             <div>
@@ -640,5 +197,66 @@
   <%- include('../partials/footer') %>
   <script src="/js/plano-trabalho-a4.js"></script>
   <script src="/js/upload_validacao.js"></script>
+  <script>
+    function alternarVisualizadorAnexo2() {
+      const box = document.getElementById('visualizador-anexo-2');
+      const btn = document.getElementById('btn-toggle-anexo-2');
+      if (!box) return;
+
+      const oculto = box.style.display === 'none' || box.style.display === '';
+      box.style.display = oculto ? 'block' : 'none';
+      if (btn) {
+        btn.innerHTML = oculto ? '▲ Recolher Anexo 2 (Plano de Trabalho)' : '▼ Expandir Anexo 2 (Plano de Trabalho)';
+      }
+    }
+
+    async function enviarArquivoAnexo2(input, prestacaoId) {
+      if (!input.files || !input.files[0]) return;
+      const formData = new FormData();
+      formData.append('tipo_anexo', 'anexo_2');
+      formData.append('arquivo', input.files[0]);
+
+      const statusDiv = document.getElementById('status-anexo-2-arquivo');
+      const boxVisualizador = document.getElementById('visualizador-anexo-2');
+      const btnToggle = document.getElementById('btn-toggle-anexo-2');
+      statusDiv.innerHTML = '<span style="color: #0056b3;">Enviando Plano de Trabalho...</span>';
+
+      try {
+        const resp = await fetch(`/osc/prestacao/${prestacaoId}/upload-anexo2`, {
+          method: 'POST',
+          body: formData
+        });
+        const json = await resp.json();
+        if (!resp.ok || !json.sucesso) {
+          alert(json.mensagem || 'Erro ao enviar arquivo.');
+          return;
+        }
+
+        const url = json.anexo2.caminho_arquivo;
+        const nome = json.anexo2.nome_original;
+        const ext = nome.split('.').pop().toLowerCase();
+
+        statusDiv.innerHTML = `
+          <span class="badge-doc badge-ok">Anexado</span>
+          <a href="${url}" target="_blank" style="margin-left: 6px; font-weight: 600; color: var(--mpce-verde-escuro);">
+            ${nome}
+          </a>
+        `;
+
+        if (ext === 'pdf') {
+          boxVisualizador.innerHTML = `<iframe src="${url}" style="width: 100%; height: 780px; border: 1px solid #ccc; border-radius: 6px;"></iframe>`;
+        } else if (['png', 'jpg', 'jpeg'].includes(ext)) {
+          boxVisualizador.innerHTML = `<div style="text-align: center;"><img src="${url}" alt="Anexo 2" style="max-width: 100%; max-height: 780px; border: 1px solid #ccc; border-radius: 6px;" /></div>`;
+        } else {
+          boxVisualizador.innerHTML = `<div style="padding: 16px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; text-align: center;"><p style="margin-bottom: 10px;">Arquivo <strong>${nome}</strong> anexado.</p><a href="${url}" target="_blank" class="btn btn-primario btn-sm">⬇ Baixar / Abrir Documento</a></div>`;
+        }
+
+        boxVisualizador.style.display = 'block';
+        if (btnToggle) btnToggle.innerHTML = '▲ Recolher Anexo 2 (Plano de Trabalho)';
+      } catch (err) {
+        alert('Falha de comunicação ao enviar o Anexo 2.');
+      }
+    }
+  </script>
 </body>
 </html>

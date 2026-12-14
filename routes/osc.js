@@ -8,7 +8,7 @@ const authController = require('../controllers/authController');
 const despesaController = require('../controllers/despesaController');
 const auditoriaController = require('../controllers/auditoriaController');
 
-// Configuração de armazenamento dinâmico por subpasta (uploads/cotacoes, notas-fiscais, etc.)
+// Configuração de armazenamento dinâmico por subpasta (uploads/cotacoes, notas-fiscais, anexos-plano-tr, etc.)
 const storage = multer.diskStorage({
   destination(req, file, cb) {
     const tipo = req.body.tipo_anexo || '';
@@ -22,6 +22,8 @@ const storage = multer.diskStorage({
       subpasta = 'certidoes';
     } else if (tipo.startsWith('extrato_')) {
       subpasta = 'extratos';
+    } else if (tipo === 'anexo_2' || tipo === 'anexo_3') {
+      subpasta = 'anexos-plano-tr';
     }
 
     const destino = path.join(__dirname, '..', 'uploads', subpasta);
@@ -44,12 +46,12 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB
   fileFilter(req, file, cb) {
-    const permitidos = ['.pdf', '.png', '.jpg', '.jpeg'];
+    const permitidos = ['.pdf', '.doc', '.docx', '.png', '.jpg', '.jpeg'];
     const ext = path.extname(file.originalname).toLowerCase();
     if (!permitidos.includes(ext)) {
-      return cb(new Error('Formato não permitido. Envie apenas PDF, PNG, JPG ou JPEG.'));
+      return cb(new Error('Formato não permitido. Envie apenas PDF, DOC, DOCX, PNG, JPG ou JPEG.'));
     }
     cb(null, true);
   }
@@ -61,10 +63,15 @@ router.use(authController.exigirAutenticacao, authController.exigirPerfil(['OSC'
 // Painel inicial da OSC
 router.get('/dashboard', despesaController.dashboardOSC);
 
+// Anexo 1 editável (dados estruturados da prestação)
+router.post('/prestacao/:prestacaoId/anexo1/salvar', despesaController.salvarAnexo1Prestacao);
+
 // Lançamento de despesas e upload dedicado por gaveta
 router.get('/prestacao/:prestacaoId/despesas', despesaController.exibirFormularioDespesa);
 router.post('/prestacao/:prestacaoId/despesa/salvar', despesaController.salvarDadosDespesa);
+router.post('/prestacao/:prestacaoId/upload-anexo2', upload.single('arquivo'), despesaController.uploadAnexo2Prestacao);
 router.post('/despesa/:itemId/upload', upload.single('arquivo'), despesaController.uploadAnexoDespesa);
+router.post('/despesa/:itemId/excluir', despesaController.excluirDespesa);
 router.delete('/despesa/:itemId', despesaController.excluirDespesa);
 
 // Resposta da OSC no chat de diligência do item

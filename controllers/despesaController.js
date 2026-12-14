@@ -50,7 +50,27 @@ const despesaController = {
       const itensCompletos = [];
       for (const it of itensBase) {
         const detalhe = await DespesaModel.buscarDetalhesCompletos(it.id);
-        itensCompletos.push(detalhe || { ...it, anexos: [] });
+        const listaAnexos = detalhe?.anexos ? [...detalhe.anexos] : [];
+
+        const metasExtrasItem = [
+          path.join(__dirname, '..', 'uploads', 'anexos-plano-tr', `item_${it.id}_anexo3.json`),
+          path.join(__dirname, '..', 'uploads', 'extratos', `item_${it.id}_extrato.json`),
+          path.join(__dirname, '..', 'uploads', 'extratos', `item_${it.id}_conciliacao.json`),
+          path.join(__dirname, '..', 'uploads', 'anexos-plano-tr', `item_${it.id}_relacao_bens.json`),
+          path.join(__dirname, '..', 'uploads', 'comprovantes', `item_${it.id}_iss.json`),
+          path.join(__dirname, '..', 'uploads', 'certidoes', `item_${it.id}_situacao_cadastral.json`)
+        ];
+
+        for (const metaPath of metasExtrasItem) {
+          if (fs.existsSync(metaPath)) {
+            try {
+              const dadosExtra = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
+              listaAnexos.push(dadosExtra);
+            } catch (_) {}
+          }
+        }
+
+        itensCompletos.push({ ...(detalhe || it), anexos: listaAnexos });
       }
 
       let despesaAtual = null;
@@ -61,6 +81,35 @@ const despesaController = {
         mensagensDiligencia = await AuditoriaModel.listarMensagensItem(itemId);
       }
 
+      // Busca metadados do Anexo 2 enviado em arquivo (caso exista)
+      const metaAnexo2Path = path.join(__dirname, '..', 'uploads', 'anexos-plano-tr', `prestacao_${prestacaoId}_anexo2.json`);
+      let anexo2Arquivo = null;
+      if (fs.existsSync(metaAnexo2Path)) {
+        try {
+          anexo2Arquivo = JSON.parse(fs.readFileSync(metaAnexo2Path, 'utf-8'));
+        } catch (_) {}
+      }
+
+      // Busca dados estruturados salvos do Anexo 1 (caso existam)
+      const metaAnexo1Path = path.join(__dirname, '..', 'uploads', 'anexos-plano-tr', `prestacao_${prestacaoId}_anexo1.json`);
+      let anexo1Dados = despesaController._criarEstruturaPadraoAnexo1(prestacao);
+      if (fs.existsSync(metaAnexo1Path)) {
+        try {
+          const salvo = JSON.parse(fs.readFileSync(metaAnexo1Path, 'utf-8'));
+          anexo1Dados = {
+            ...anexo1Dados,
+            ...salvo,
+            proponente: { ...anexo1Dados.proponente, ...(salvo.proponente || {}) },
+            executora: { ...anexo1Dados.executora, ...(salvo.executora || {}) },
+            orcamento: { ...anexo1Dados.orcamento, ...(salvo.orcamento || {}) },
+            cronogramaExecucao: Array.isArray(salvo.cronogramaExecucao) ? salvo.cronogramaExecucao : anexo1Dados.cronogramaExecucao,
+            desembolsoConcedente: Array.isArray(salvo.desembolsoConcedente) ? salvo.desembolsoConcedente : anexo1Dados.desembolsoConcedente,
+            desembolsoContrapartida: Array.isArray(salvo.desembolsoContrapartida) ? salvo.desembolsoContrapartida : anexo1Dados.desembolsoContrapartida,
+            detalhamentoDespesas: Array.isArray(salvo.detalhamentoDespesas) ? salvo.detalhamentoDespesas : anexo1Dados.detalhamentoDespesas
+          };
+        } catch (_) {}
+      }
+
       return res.render('osc/lancar-despesa', {
         usuario: req.session?.usuario || { nome: 'Coordenadora OSC', perfil: 'OSC' },
         prestacao,
@@ -68,6 +117,8 @@ const despesaController = {
         itensLancados: itensCompletos,
         resumoParcela,
         despesaAtual,
+        anexo2Arquivo,
+        anexo1Dados,
         exibirNovoFormulario: novo === '1' || itensCompletos.length === 0,
         mensagensDiligencia
       });
@@ -78,8 +129,184 @@ const despesaController = {
   },
 
   /**
-   * 3. Salva ou atualiza os dados principais da despesa (NF, Credor, Valores e Retenções)
+   * 2B. Salva ou atualiza os dados estruturados do Anexo 1 editável
    */
+  async salvarAnexo1Prestacao(req, res) {
+    try {
+      const { prestacaoId } = req.params;
+      const prestacao = await ParceriaModel.buscarPrestacaoPorId(prestacaoId);
+
+      if (!prestacao) {
+        return res.status(404).json({
+          sucesso: false,
+          mensagem: 'Prestação de contas não encontrada.'
+        });
+      }
+
+      if (prestacao.status === 'EM_ANALISE_NATEC' || prestacao.status === 'APROVADO_CEG') {
+        return res.status(403).json({
+          sucesso: false,
+          mensagem: 'Esta prestação está em análise técnica e não pode ser alterada no momento.'
+        });
+      }
+
+      const payload = req.body || {};
+      const proponente = payload.proponente || {};
+      const executora = payload.executora || {};
+      const orcInput = payload.orcamento || {};
+
+      // 3.1 Concedente
+      const concedenteCorrente = _parseMoeda(orcInput.concedente_corrente);
+      const concedenteCapital = _parseMoeda(orcInput.concedente_capital);
+      const concedenteTotal = Number((concedenteCorrente + concedenteCapital).toFixed(2));
+
+      // 3.2 Proponente (opcional)
+      const proponenteFinanceiroC1 = _parseMoeda(orcInput.proponente_financeiro_c1);
+      const proponenteBensC2 = _parseMoeda(orcInput.proponente_bens_c2);
+      const proponenteTotal = Number((proponenteFinanceiroC1 + proponenteBensC2).toFixed(2));
+
+      // 3.3 Valor Total do Projeto
+      const valorTotalProjeto = Number((concedenteTotal + proponenteTotal).toFixed(2));
+
+      // 4.1 Cronograma de Execução (lista dinâmica)
+      const cronogramaExecucao = Array.isArray(payload.cronogramaExecucao)
+        ? payload.cronogramaExecucao.map((item, idx) => ({
+            id: item.id || idx + 1,
+            meta: String(item.meta || '').trim(),
+            etapa_fase: String(item.etapa_fase || '').trim(),
+            descricao: String(item.descricao || '').trim(),
+            unidade: String(item.unidade || '').trim(),
+            quantidade: _parseMoeda(item.quantidade),
+            inicio: String(item.inicio || '').trim(),
+            termino: String(item.termino || '').trim()
+          }))
+        : [];
+
+      // 4.2 Cronograma de Desembolso do Concedente (lista dinâmica por meta/despesa)
+      const desembolsoConcedente = _normalizarLinhasDesembolso(payload.desembolsoConcedente);
+
+      // 4.3 Cronograma de Desembolso da Contrapartida (lista dinâmica)
+      const desembolsoContrapartida = _normalizarLinhasDesembolso(payload.desembolsoContrapartida);
+
+      // 5. Detalhamento das Despesas (lista dinâmica)
+      let totalDespesasCorrentes = 0;
+      let totalDespesasCapital = 0;
+
+      const detalhamentoDespesas = Array.isArray(payload.detalhamentoDespesas)
+        ? payload.detalhamentoDespesas.map((item, idx) => {
+            const tipo = String(item.tipo || 'CORRENTE').toUpperCase() === 'CAPITAL' ? 'CAPITAL' : 'CORRENTE';
+            const quantidade = _parseMoeda(item.quantidade);
+            const valorConcedente = _parseMoeda(item.valor_concedente);
+            const valorProponente = _parseMoeda(item.valor_proponente);
+            const totalItem = item.valor_total !== undefined && item.valor_total !== null && String(item.valor_total).trim() !== ''
+              ? _parseMoeda(item.valor_total)
+              : Number((valorConcedente + valorProponente).toFixed(2));
+
+            if (tipo === 'CAPITAL') {
+              totalDespesasCapital = Number((totalDespesasCapital + totalItem).toFixed(2));
+            } else {
+              totalDespesasCorrentes = Number((totalDespesasCorrentes + totalItem).toFixed(2));
+            }
+
+            return {
+              id: item.id || idx + 1,
+              codigo: String(item.codigo || '00000.00.00').trim(),
+              especificacao: String(item.especificacao || '').trim(),
+              tipo,
+              unidade: String(item.unidade || '').trim(),
+              quantidade,
+              valor_total: totalItem,
+              valor_concedente: valorConcedente,
+              valor_proponente: valorProponente
+            };
+          })
+        : [];
+
+      const totalGeralDetalhamento = Number((totalDespesasCorrentes + totalDespesasCapital).toFixed(2));
+
+      const dadosConsolidados = {
+        atualizado_em: new Date().toISOString(),
+        proponente: {
+          orgao_entidade: String(proponente.orgao_entidade || '').trim(),
+          cnpj: String(proponente.cnpj || '').trim(),
+          endereco: String(proponente.endereco || '').trim(),
+          cidade: String(proponente.cidade || '').trim(),
+          uf: String(proponente.uf || 'CE').trim().toUpperCase(),
+          cep: String(proponente.cep || '').trim(),
+          telefone: String(proponente.telefone || '').trim(),
+          email: String(proponente.email || '').trim(),
+          responsavel_nome: String(proponente.responsavel_nome || '').trim(),
+          responsavel_cpf: String(proponente.responsavel_cpf || '').trim(),
+          responsavel_ci_orgao: String(proponente.responsavel_ci_orgao || '').trim(),
+          responsavel_cargo: String(proponente.responsavel_cargo || '').trim(),
+          responsavel_funcao: String(proponente.responsavel_funcao || '').trim(),
+          responsavel_matricula: String(proponente.responsavel_matricula || '').trim(),
+          responsavel_endereco: String(proponente.responsavel_endereco || '').trim(),
+          responsavel_cep: String(proponente.responsavel_cep || '').trim(),
+          coordenador_nome: String(proponente.coordenador_nome || '').trim(),
+          coordenador_cpf: String(proponente.coordenador_cpf || '').trim(),
+          coordenador_email: String(proponente.coordenador_email || '').trim(),
+          coordenador_fone: String(proponente.coordenador_fone || '').trim(),
+          data_preenchimento: String(proponente.data_preenchimento || '').trim()
+        },
+        executora: {
+          aplicavel: mentionsBoolean(executora.aplicavel),
+          entidade_executora: String(executora.entidade_executora || '').trim(),
+          cnpj: String(executora.cnpj || '').trim(),
+          fone_fax: String(executora.fone_fax || '').trim(),
+          representante_legal: String(executora.representante_legal || '').trim(),
+          cpf: String(executora.cpf || '').trim(),
+          cargo: String(executora.cargo || '').trim(),
+          funcao: String(executora.funcao || '').trim(),
+          endereco_residencial: String(executora.endereco_residencial || '').trim(),
+          cep: String(executora.cep || '').trim(),
+          fone_residencial: String(executora.fone_residencial || '').trim(),
+          email: String(executora.email || '').trim(),
+          natureza_esfera: Array.isArray(executora.natureza_esfera)
+            ? executora.natureza_esfera.map((v) => String(v).trim()).filter(Boolean)
+            : [],
+          natureza_participacao: String(executora.natureza_participacao || '').trim(),
+          outras_fontes: String(executora.outras_fontes || '').trim()
+        },
+        orcamento: {
+          concedente_corrente: concedenteCorrente,
+          concedente_capital: concedenteCapital,
+          concedente_total: concedenteTotal,
+          proponente_financeiro_c1: proponenteFinanceiroC1,
+          proponente_bens_c2: proponenteBensC2,
+          proponente_total: proponenteTotal,
+          valor_total_projeto: valorTotalProjeto
+        },
+        cronogramaExecucao,
+        desembolsoConcedente,
+        desembolsoContrapartida,
+        detalhamentoDespesas,
+        totaisDetalhamento: {
+          total_despesas_correntes: totalDespesasCorrentes,
+          total_despesas_capital: totalDespesasCapital,
+          total_geral_projeto: totalGeralDetalhamento
+        }
+      };
+
+      const pastaMeta = path.join(__dirname, '..', 'uploads', 'anexos-plano-tr');
+      fs.mkdirSync(pastaMeta, { recursive: true });
+      const metaPath = path.join(pastaMeta, `prestacao_${prestacaoId}_anexo1.json`);
+      fs.writeFileSync(metaPath, JSON.stringify(dadosConsolidados, null, 2), 'utf-8');
+
+      return res.json({
+        sucesso: true,
+        mensagem: 'Dados do Anexo 1 salvos com sucesso!',
+        anexo1Dados: dadosConsolidados
+      });
+    } catch (error) {
+      console.error('[despesaController.salvarAnexo1Prestacao] Erro:', error);
+      return res.status(500).json({
+        sucesso: false,
+        mensagem: 'Erro interno ao salvar os dados do Anexo 1.'
+      });
+    }
+  },
+
   /**
    * 3. Salva ou atualiza os dados principais da despesa (Formulário tradicional ou Folha Anexo 3)
    */
@@ -202,6 +429,7 @@ const despesaController = {
       });
     }
   },
+
   /**
    * 4. Upload individual para cada gaveta obrigatória
    */
@@ -219,6 +447,69 @@ const despesaController = {
         return res.status(400).json({
           sucesso: false,
           mensagem: 'Nenhum arquivo foi selecionado para envio.'
+        });
+      }
+
+      const tiposJsonItem = {
+        anexo_3: {
+          subpasta: 'anexos-plano-tr',
+          arquivoMeta: `item_${itemId}_anexo3.json`,
+          mensagem: 'Termo de Referência (Anexo 3) anexado com sucesso!'
+        },
+        extrato_conta_corrente: {
+          subpasta: 'extratos',
+          arquivoMeta: `item_${itemId}_extrato.json`,
+          mensagem: 'Extrato de Conta Corrente anexado com sucesso!'
+        },
+        conciliacao_bancaria: {
+          subpasta: 'extratos',
+          arquivoMeta: `item_${itemId}_conciliacao.json`,
+          mensagem: 'Conciliação Bancária anexada com sucesso!'
+        },
+        relacao_bens: {
+          subpasta: 'anexos-plano-tr',
+          arquivoMeta: `item_${itemId}_relacao_bens.json`,
+          mensagem: 'Relação de Bens Adquiridos, Produzidos ou Construídos anexada com sucesso!'
+        },
+        iss_comprovante: {
+          subpasta: 'comprovantes',
+          arquivoMeta: `item_${itemId}_iss.json`,
+          mensagem: 'Comprovante de ISS anexado com sucesso!'
+        },
+        comprovante_inscricao_cadastral: {
+          subpasta: 'certidoes',
+          arquivoMeta: `item_${itemId}_situacao_cadastral.json`,
+          mensagem: 'Comprovante de Inscrição e de Situação Cadastral anexado com sucesso!'
+        }
+      };
+
+      if (tiposJsonItem[tipo_anexo]) {
+        const cfg = tiposJsonItem[tipo_anexo];
+        const pastaMeta = path.join(__dirname, '..', 'uploads', cfg.subpasta);
+        fs.mkdirSync(pastaMeta, { recursive: true });
+        const metaPath = path.join(pastaMeta, cfg.arquivoMeta);
+
+        if (fs.existsSync(metaPath)) {
+          try {
+            const anterior = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
+            const arqAnt = path.join(__dirname, '..', anterior.caminho_arquivo.replace(/^\/+/, ''));
+            if (fs.existsSync(arqAnt)) fs.unlinkSync(arqAnt);
+          } catch (_) {}
+        }
+
+        const dadosAnexoJson = {
+          tipo_anexo,
+          nome_original: req.file.originalname,
+          caminho_arquivo: '/' + req.file.path.replace(/\\/g, '/').replace(/^.*?(uploads\/)/, '$1'),
+          data_envio: new Date().toISOString()
+        };
+
+        fs.writeFileSync(metaPath, JSON.stringify(dadosAnexoJson, null, 2), 'utf-8');
+
+        return res.json({
+          sucesso: true,
+          mensagem: cfg.mensagem,
+          anexo: dadosAnexoJson
         });
       }
 
@@ -288,6 +579,45 @@ const despesaController = {
   },
 
   /**
+   * 4B. Upload direto do arquivo do Plano de Trabalho (Anexo 2) da Prestação
+   */
+  async uploadAnexo2Prestacao(req, res) {
+    try {
+      const { prestacaoId } = req.params;
+      if (!req.file) {
+        return res.status(400).json({
+          sucesso: false,
+          mensagem: 'Selecione o arquivo do Plano de Trabalho (Anexo 2).'
+        });
+      }
+
+      const pastaMeta = path.join(__dirname, '..', 'uploads', 'anexos-plano-tr');
+      fs.mkdirSync(pastaMeta, { recursive: true });
+      const metaPath = path.join(pastaMeta, `prestacao_${prestacaoId}_anexo2.json`);
+
+      const dadosAnexo2 = {
+        nome_original: req.file.originalname,
+        caminho_arquivo: '/' + req.file.path.replace(/\\/g, '/').replace(/^.*?(uploads\/)/, '$1'),
+        data_envio: new Date().toISOString()
+      };
+
+      fs.writeFileSync(metaPath, JSON.stringify(dadosAnexo2, null, 2), 'utf-8');
+
+      return res.json({
+        sucesso: true,
+        mensagem: 'Plano de Trabalho (Anexo 2) anexado com sucesso!',
+        anexo2: dadosAnexo2
+      });
+    } catch (error) {
+      console.error('[despesaController.uploadAnexo2Prestacao] Erro:', error);
+      return res.status(500).json({
+        sucesso: false,
+        mensagem: 'Erro ao anexar o Plano de Trabalho (Anexo 2).'
+      });
+    }
+  },
+
+  /**
    * 5. Exclui uma despesa em rascunho e seus respectivos arquivos físicos
    */
   async excluirDespesa(req, res) {
@@ -301,9 +631,35 @@ const despesaController = {
 
       if (item.anexos && item.anexos.length > 0) {
         for (const anexo of item.anexos) {
-          if (anexo.caminho_arquivo && fs.existsSync(anexo.caminho_arquivo)) {
-            fs.unlinkSync(anexo.caminho_arquivo);
+          if (anexo.caminho_arquivo) {
+            const caminhoRelativo = anexo.caminho_arquivo.replace(/^\/+/, '');
+            const caminhoCompleto = path.isAbsolute(anexo.caminho_arquivo) && fs.existsSync(anexo.caminho_arquivo)
+              ? anexo.caminho_arquivo
+              : path.join(__dirname, '..', caminhoRelativo);
+            if (fs.existsSync(caminhoCompleto)) {
+              fs.unlinkSync(caminhoCompleto);
+            }
           }
+        }
+      }
+
+      const metasExtras = [
+        path.join(__dirname, '..', 'uploads', 'anexos-plano-tr', `item_${itemId}_anexo3.json`),
+        path.join(__dirname, '..', 'uploads', 'extratos', `item_${itemId}_extrato.json`),
+        path.join(__dirname, '..', 'uploads', 'extratos', `item_${itemId}_conciliacao.json`),
+        path.join(__dirname, '..', 'uploads', 'anexos-plano-tr', `item_${itemId}_relacao_bens.json`),
+        path.join(__dirname, '..', 'uploads', 'comprovantes', `item_${itemId}_iss.json`),
+        path.join(__dirname, '..', 'uploads', 'certidoes', `item_${itemId}_situacao_cadastral.json`)
+      ];
+
+      for (const metaFile of metasExtras) {
+        if (fs.existsSync(metaFile)) {
+          try {
+            const dados = JSON.parse(fs.readFileSync(metaFile, 'utf-8'));
+            const caminhoFisico = path.join(__dirname, '..', dados.caminho_arquivo.replace(/^\/+/, ''));
+            if (fs.existsSync(caminhoFisico)) fs.unlinkSync(caminhoFisico);
+            fs.unlinkSync(metaFile);
+          } catch (_) {}
         }
       }
 
@@ -386,6 +742,73 @@ const despesaController = {
         mensagem: 'Erro interno ao enviar prestação de contas.'
       });
     }
+  },
+
+  /**
+   * MÉTODO AUXILIAR: Estrutura inicial limpa do Anexo 1
+   */
+  _criarEstruturaPadraoAnexo1(prestacao) {
+    return {
+      atualizado_em: null,
+      proponente: {
+        orgao_entidade: prestacao?.osc_nome || '',
+        cnpj: prestacao?.osc_cnpj || '',
+        endereco: '',
+        cidade: '',
+        uf: 'CE',
+        cep: '',
+        telefone: '',
+        email: '',
+        responsavel_nome: '',
+        responsavel_cpf: '',
+        responsavel_ci_orgao: '',
+        responsavel_cargo: '',
+        responsavel_funcao: '',
+        responsavel_matricula: '',
+        responsavel_endereco: '',
+        responsavel_cep: '',
+        coordenador_nome: '',
+        coordenador_cpf: '',
+        coordenador_email: '',
+        coordenador_fone: '',
+        data_preenchimento: new Date().toISOString().split('T')[0]
+      },
+      executora: {
+        aplicavel: false,
+        entidade_executora: '',
+        cnpj: '',
+        fone_fax: '',
+        representante_legal: '',
+        cpf: '',
+        cargo: '',
+        funcao: '',
+        endereco_residencial: '',
+        cep: '',
+        fone_residencial: '',
+        email: '',
+        natureza_esfera: [],
+        natureza_participacao: '',
+        outras_fontes: ''
+      },
+      orcamento: {
+        concedente_corrente: 0,
+        concedente_capital: 0,
+        concedente_total: 0,
+        proponente_financeiro_c1: 0,
+        proponente_bens_c2: 0,
+        proponente_total: 0,
+        valor_total_projeto: 0
+      },
+      cronogramaExecucao: [],
+      desembolsoConcedente: [],
+      desembolsoContrapartida: [],
+      detalhamentoDespesas: [],
+      totaisDetalhamento: {
+        total_despesas_correntes: 0,
+        total_despesas_capital: 0,
+        total_geral_projeto: 0
+      }
+    };
   },
 
   /**
@@ -491,6 +914,37 @@ const despesaController = {
 
 function mentionsBoolean(valor) {
   return valor === true || valor === 'true' || valor === '1' || valor === 1 || valor === 'on';
+}
+
+function _parseMoeda(valor) {
+  if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0;
+  if (!valor) return 0;
+  const limpo = String(valor)
+    .replace(/R\$/gi, '')
+    .replace(/\s+/g, '')
+    .replace(/\./g, '')
+    .replace(',', '.');
+  const num = parseFloat(limpo);
+  return Number.isFinite(num) ? num : 0;
+}
+
+function _normalizarLinhasDesembolso(linhas) {
+  if (!Array.isArray(linhas)) return [];
+  return linhas.map((linha, idx) => {
+    const meses = Array.isArray(linha.meses)
+      ? Array.from({ length: 12 }, (_, mIdx) => _parseMoeda(linha.meses[mIdx] || 0))
+      : Array.from({ length: 12 }, (_, mIdx) => _parseMoeda(linha[`mes_${String(mIdx + 1).padStart(2, '0')}`] || 0));
+
+    const totalLinha = Number(meses.reduce((acc, v) => acc + v, 0).toFixed(2));
+
+    return {
+      id: linha.id || idx + 1,
+      despesa: String(linha.despesa || 'CORRENTE').toUpperCase() === 'CAPITAL' ? 'CAPITAL' : 'CORRENTE',
+      meta: String(linha.meta || '').trim(),
+      meses,
+      total_linha: totalLinha
+    };
+  });
 }
 
 module.exports = despesaController;

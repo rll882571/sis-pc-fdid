@@ -1,0 +1,90 @@
+/* Estilos do Formulário Estruturado do Anexo 1 Editável (Sis-PC FDID) */
+
+#card-anexo-1-editavel .form-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--texto-secundario, #55606e);
+  margin-bottom: 5px;
+}
+
+#card-anexo-1-editavel .form-control {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: #1f2933;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
+}
+
+#card-anexo-1-editavel .form-control:focus {
+  outline: none;
+  border-color: var(--mpce-verde-principal, #198754);
+  box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.12);
+}
+
+#card-anexo-1-editavel .form-control-sm {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+#card-anexo-1-editavel .a1-aba-painel {
+  animation: a1FadeIn 0.18s ease-in-out;
+}
+
+@keyframes a1FadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tabelas dinâmicas de Cronogramas e Detalhamento */
+#card-anexo-1-editavel .tabela-padrao {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #ffffff;
+  border: 1px solid var(--cinza-borda, #dfe5e2);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+#card-anexo-1-editavel .tabela-padrao thead th {
+  background-color: #f3f7f5;
+  color: var(--mpce-verde-escuro, #14452f);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--cinza-borda, #dfe5e2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+#card-anexo-1-editavel .tabela-padrao tbody td {
+  padding: 6px 7px;
+  border-bottom: 1px solid #eef2f0;
+  vertical-align: middle;
+}
+
+#card-anexo-1-editavel .tabela-padrao tbody tr:hover {
+  background-color: #fafcfb;
+}
+
+/* Responsividade em telas menores */
+@media (max-width: 900px) {
+  #card-anexo-1-editavel [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+}

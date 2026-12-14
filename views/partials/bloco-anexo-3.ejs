@@ -1,460 +1,437 @@
 <%
-  const itemKey = item ? String(item.id) : 'novo';
-  const tituloBloco = item ? extrairTituloItem(item.descricao_detalhada || item.descricao_item) : 'Novo Termo de Referência (Anexo 3)';
-  const mapaAnexosBloco = {};
-  if (item && Array.isArray(item.anexos)) {
-    item.anexos.forEach(a => { mapaAnexosBloco[a.tipo_anexo] = a; });
-  }
-  const completoBloco = item && (item.qtd_cotacoes >= 3 || item.tipo_lancamento === 'IMPOSTO_RETIDO') && item.tem_nota_fiscal && item.tem_comprovante_pagamento && item.certidoes_validas_pagamento;
-  const iniciarFechado = Boolean(item);
+  const isNovo = !item;
+  const blocoId = isNovo ? 'bloco-item-novo' : `bloco-item-${item.id}`;
+  const itemIdAttr = isNovo ? '' : item.id;
+  const tituloExibicao = isNovo ? 'Novo Termo de Referência (Anexo 3)' : extrairTituloItem(item.descricao_detalhada || item.descricao_item);
+  const anexosItem = (!isNovo && item.anexos) ? item.anexos : [];
+  const anexoTrArquivo = anexosItem.find(a => a.tipo_anexo === 'anexo_3');
+  const urlAnexoTr = anexoTrArquivo ? '/' + anexoTrArquivo.caminho_arquivo.replace(/^\/+/, '').replace(/^.*?(uploads\/)/, '$1') : '';
+
+  const gavetasComplementares = [
+    { tipo: 'cotacao_1', titulo: '1ª Cotação / Orçamento', isCertidao: false },
+    { tipo: 'cotacao_2', titulo: '2ª Cotação / Orçamento', isCertidao: false },
+    { tipo: 'cotacao_3', titulo: '3ª Cotação / Orçamento', isCertidao: false },
+    { tipo: 'nota_fiscal', titulo: 'Nota Fiscal / Recibo', isCertidao: false },
+    { tipo: 'comprovante_pagamento', titulo: 'Comprovante Bancário de Pagamento', isCertidao: false },
+    { tipo: 'iss_comprovante', titulo: 'ISS (Comprovante de Retenção / Recolhimento)', isCertidao: false },
+    { tipo: 'extrato_conta_corrente', titulo: 'Extrato de Conta Corrente', isCertidao: false },
+    { tipo: 'conciliacao_bancaria', titulo: 'Conciliação Bancária', isCertidao: false },
+    { tipo: 'relacao_bens', titulo: 'Relação de Bens Adquiridos, Produzidos ou Construídos', isCertidao: false },
+    { tipo: 'comprovante_inscricao_cadastral', titulo: 'Comprovante de Inscrição e de Situação Cadastral', isCertidao: false },
+    { tipo: 'certidao_federal', titulo: 'Certidão Negativa Federal (Receita / PGFN)', isCertidao: true },
+    { tipo: 'certidao_estadual', titulo: 'Certidão Negativa Estadual (SEFAZ)', isCertidao: true },
+    { tipo: 'certidao_municipal', titulo: 'Certidão Negativa Municipal', isCertidao: true },
+    { tipo: 'certidao_fgts', titulo: 'Certidão de Regularidade do FGTS (CRF)', isCertidao: true },
+    { tipo: 'certidao_cndt', titulo: 'Certidão Negativa de Débitos Trabalhistas (CNDT)', isCertidao: true }
+  ].map(g => {
+    const arq = g.tipo === 'nota_fiscal'
+      ? anexosItem.find(a => a.tipo_anexo === 'nota_fiscal' || a.tipo_anexo === 'recibo')
+      : anexosItem.find(a => a.tipo_anexo === g.tipo);
+    const url = arq ? '/' + arq.caminho_arquivo.replace(/^\/+/, '').replace(/^.*?(uploads\/)/, '$1') : '';
+    const dataValFmt = (arq && arq.data_validade) ? new Date(arq.data_validade).toISOString().split('T')[0] : '';
+    return { ...g, arq, url, dataValFmt };
+  });
 %>
 
-<div
-  id="bloco-item-<%= itemKey %>"
-  class="bloco-anexo-3"
-  data-item-id="<%= itemKey %>"
-  style="margin-bottom: 16px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc;"
->
-  <% if (item) { %>
-    <input type="hidden" id="data_pagamento_<%= item.id %>" value="<%= fmtDataInput(item.data_pagamento) %>" />
-    <textarea class="tr-json-banco" style="display: none;"><%= item.descricao_detalhada || '' %></textarea>
-  <% } %>
+<div class="card bloco-anexo-3-wrapper" id="<%= blocoId %>" data-item-id="<%= itemIdAttr %>" style="padding: 16px; margin-bottom: 16px; border-left: 4px solid <%= isNovo ? '#0056b3' : 'var(--mpce-verde-principal)' %>;">
+  <!-- CABEÇALHO DO BLOCO COM UPLOAD DIRETO E BOTÃO EXPANDIR/RETRAIR -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+    <div style="flex: 1; min-width: 240px;">
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <strong style="color: var(--mpce-verde-escuro); font-size: 14px;">
+          <%= isNovo ? 'Novo Termo de Referência (Anexo 3)' : `Termo de Referência #${indice + 1} — ${tituloExibicao}` %>
+        </strong>
 
-  <!-- CABEÇALHO DO BLOCO DO ANEXO 3 -->
-  <div class="card" style="padding: 14px 16px; margin-bottom: 0; border-left: 4px solid var(--mpce-verde-principal); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-    <div>
-      <strong style="color: var(--mpce-verde-escuro); font-size: 14px;">
-        <%= item ? `Termo de Referência #${indice + 1} — ${tituloBloco}` : 'Novo Termo de Referência (Anexo 3)' %>
-      </strong>
-      <div style="font-size: 12px; color: var(--texto-secundario); margin-top: 2px;">
-        <%= item
-          ? 'Clique em "Expandir Anexo 3" para visualizar ou editar este Termo de Referência e seus anexos.'
-          : 'Preencha o Anexo 3 abaixo e clique em Salvar no final da folha para liberar o envio das cotações e comprovantes.' %>
+        <% if (!isNovo) { %>
+          <span class="badge-doc <%= anexoTrArquivo ? 'badge-ok' : 'badge-pendente' %>">
+            <%= anexoTrArquivo ? 'Documento Anexado' : 'Aguardando Arquivo' %>
+          </span>
+        <% } %>
       </div>
+
+      <% if (isNovo) { %>
+        <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <input
+            type="text"
+            id="titulo-rapido-novo-tr"
+            placeholder="Nome do bem/serviço (ex: Aquisição de Tatames)"
+            style="padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; width: 320px; max-width: 100%;"
+          />
+          <label class="btn btn-primario btn-sm" style="cursor: pointer; margin: 0;">
+            📎 Anexar Documento (Anexo 3)
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+              style="display: none;"
+              onchange="uploadRapidoAnexo3(this, '<%= prestacao.id %>', '')"
+            />
+          </label>
+        </div>
+        <div id="status-upload-tr-novo" style="font-size: 12px; color: var(--texto-secundario); margin-top: 4px;">
+          Informe o nome do item e selecione o arquivo PDF, imagem ou DOCX do Termo de Referência.
+        </div>
+      <% } else { %>
+        <div id="status-upload-tr-<%= item.id %>" style="font-size: 12px; margin-top: 6px;">
+          <% if (anexoTrArquivo) { %>
+            <span style="color: var(--texto-secundario);">Arquivo do Anexo 3:</span>
+            <a href="<%= urlAnexoTr %>" target="_blank" style="font-weight: 600; color: var(--mpce-verde-escuro); margin-left: 4px;">
+              <%= anexoTrArquivo.nome_original %>
+            </a>
+          <% } else { %>
+            <span style="color: var(--texto-secundario);">Nenhum arquivo anexado diretamente a este Termo de Referência ainda.</span>
+          <% } %>
+        </div>
+      <% } %>
     </div>
 
+    <!-- BOTÕES DE AÇÃO: ANEXAR/SUBSTITUIR, EXPANDIR/RETRAIR E EXCLUIR -->
     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-      <% if (item) { %>
-        <span class="badge-doc <%= completoBloco ? 'badge-ok' : 'badge-pendente' %>">
-          <%= completoBloco ? '✓ Completo' : 'Pendente' %>
-        </span>
-      <% } %>
+      <% if (!isNovo) { %>
+        <label class="btn btn-primario btn-sm" style="cursor: pointer; margin: 0;">
+          <%= anexoTrArquivo ? 'Substituir Arquivo (Anexo 3)' : '📎 Anexar Documento (Anexo 3)' %>
+          <input
+            type="file"
+            accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+            style="display: none;"
+            onchange="uploadRapidoAnexo3(this, '<%= prestacao.id %>', '<%= item.id %>')"
+          />
+        </label>
 
-      <button
-        type="button"
-        id="btn-toggle-tr-<%= itemKey %>"
-        class="btn btn-secundario btn-sm"
-        onclick="alternarVisibilidadeBlocoTR('<%= itemKey %>')"
-      >
-        <%= iniciarFechado ? '▼ Expandir Anexo 3' : '▲ Recolher Anexo 3' %>
-      </button>
-
-      <% if (item) { %>
         <button
           type="button"
-          onclick="excluirItemAnexo3('<%= item.id %>', '<%= tituloBloco.replace(/'/g, '') %>')"
-          class="btn btn-sm"
-          style="background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;"
+          class="btn btn-secundario btn-sm btn-toggle-anexo-3"
+          onclick="alternarBlocoAnexo3('<%= blocoId %>', this)"
         >
-          🗑️ Excluir Termo
+          ▼ Expandir Anexo 3
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-sm"
+          style="background-color: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb;"
+          onclick="excluirBlocoAnexo3('<%= item.id %>')"
+        >
+          🗑 Excluir Termo
         </button>
       <% } %>
     </div>
   </div>
 
-  <!-- CORPO RECOLHÍVEL DO ANEXO 3 (FOLHA A4 + BOTÃO SALVAR + GAVETAS) -->
-  <div id="corpo-tr-<%= itemKey %>" style="display: <%= iniciarFechado ? 'none' : 'block' %>; margin-top: 14px;">
-    <!-- FOLHA A4: ANEXO 3 - TERMO DE REFERÊNCIA DE BENS E/OU SERVIÇOS -->
-    <div class="a4-page folha-termo-referencia">
-      <header class="document-header">
-        <p>MINISTÉRIO PÚBLICO DO ESTADO DO CEARÁ</p>
-        <p>FUNDO DE DEFESA DOS DIREITOS DIFUSOS</p>
-        <p>CONSELHO ESTADUAL GESTOR</p>
-        <p class="sub-header">CEG/FDID</p>
-      </header>
-
-      <section class="title-section">
-        <h1>ANEXO 3</h1>
-        <h2>TERMO DE REFERÊNCIA DE BENS E/OU SERVIÇOS</h2>
-        <p style="font-size: 10px; font-style: italic; margin-top: 4px;">(Preencher 01 termo de referência por equipamento/serviço a ser adquirido/contratado)</p>
-      </section>
-
-      <section class="form-section">
-        <!-- SEÇÃO 1: DISCRIMINAÇÃO E JUSTIFICATIVA -->
-        <div class="form-table-container" style="border: none !important;">
-          <div style="font-weight: bold; font-size: 12px; padding: 6px 0px; text-transform: uppercase; background: #fff;">
-            1. DISCRIMINAÇÃO E JUSTIFICATIVA DA AQUISIÇÃO DE BENS E/OU SERVIÇO
+  <!-- CONTEÚDO EXPANSÍVEL: VISUALIZADOR DO ARQUIVO ANEXADO + GAVETAS COMPLEMENTARES EMPILHADAS -->
+  <% if (!isNovo) { %>
+    <div class="corpo-expansivel-anexo-3" style="display: none; margin-top: 16px; border-top: 1px solid var(--cinza-borda); padding-top: 16px;">
+      <!-- VISUALIZADOR DO ARQUIVO ANEXADO DO ANEXO 3 -->
+      <div style="margin-bottom: 18px;">
+        <% if (anexoTrArquivo) { %>
+          <% const ext3 = anexoTrArquivo.nome_original.split('.').pop().toLowerCase(); %>
+          <% if (ext3 === 'pdf') { %>
+            <iframe src="<%= urlAnexoTr %>" style="width: 100%; height: 750px; border: 1px solid #ccc; border-radius: 6px;"></iframe>
+          <% } else if (['png', 'jpg', 'jpeg'].includes(ext3)) { %>
+            <div style="text-align: center;">
+              <img src="<%= urlAnexoTr %>" alt="Anexo 3" style="max-width: 100%; max-height: 750px; border: 1px solid #ccc; border-radius: 6px;" />
+            </div>
+          <% } else { %>
+            <div style="padding: 16px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; text-align: center;">
+              <p style="margin-bottom: 10px;">Arquivo Word (<strong><%= anexoTrArquivo.nome_original %></strong>) anexado.</p>
+              <a href="<%= urlAnexoTr %>" target="_blank" class="btn btn-primario btn-sm">⬇ Baixar / Abrir Documento</a>
+            </div>
+          <% } %>
+        <% } else { %>
+          <div style="padding: 18px; background: #f8f9fa; border: 1px dashed #ccc; border-radius: 6px; text-align: center; color: var(--texto-secundario);">
+            Nenhum arquivo anexado ainda. Clique em <strong>"📎 Anexar Documento (Anexo 3)"</strong> acima para enviar o PDF ou imagem.
           </div>
+        <% } %>
+      </div>
 
-          <table class="form-table" style="border-top: 1.5px solid #000;">
-            <tbody>
-              <tr>
-                <td colspan="3" class="col-label" style="width: 100%;">
-                  <span class="num">1.1</span> Bens / Serviços:
-                  <textarea class="auto-grow input-table-textarea" rows="1" placeholder="(Exemplo: Aquisição de 01 Notebook para gestão do projeto...)"></textarea>
-                </td>
-              </tr>
-              <tr>
-                <td class="col-label" style="width: 33%;">
-                  <span class="num">1.1.1</span> <span class="label-text">(Opcional) Recursos Contrapartida</span>
-                  <div class="currency-line">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text center-text currency-contrapartida" placeholder="0,00">
-                  </div>
-                </td>
-                <td class="col-label" style="width: 33%;">
-                  <span class="num">1.1.2</span> <span class="label-text">Recursos FDID:</span>
-                  <div class="currency-line">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text center-text currency-fdid" placeholder="0,00">
-                  </div>
-                </td>
-                <td class="col-label" style="width: 34%;">
-                  <span class="num">1.1.3</span> <span class="label-text">Valor Total:</span>
-                  <div class="currency-line">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text center-text currency-total" placeholder="0,00" readonly>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td colspan="3" class="col-label">
-                  <span class="num">1.1.4</span> Justificativa da aquisição do bem/serviço:
-                  <textarea class="auto-grow input-table-textarea" rows="3" placeholder="(Explique por que este bem ou serviço é essencial para o desenvolvimento das atividades...)"></textarea>
-                </td>
-              </tr>
-              <tr>
-                <td colspan="3" class="col-label">
-                  <span class="num">1.1.5</span> Utilização do bem/serviço nas atividades/Tempo de uso:
-                  <textarea class="auto-grow input-table-textarea" rows="3" placeholder="(Descreva como será utilizado e por quanto tempo...)"></textarea>
-                </td>
-              </tr>
-              <tr>
-                <td colspan="3" class="table-header-title text-left" style="background-color: #fff; border-top: 1px solid #000; padding: 4px 8px;">
-                  <strong>1.2 - SUBTOTAL</strong>
-                </td>
-              </tr>
-              <tr>
-                <td class="col-label" style="background-color: #fff;">
-                  Valor Contrapartida (C1):
-                  <div class="currency-line">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text subtotal-c1" placeholder="0,00" readonly>
-                  </div>
-                </td>
-                <td class="col-label" style="background-color: #fff;">
-                  Valor FDID:
-                  <div class="currency-line">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text subtotal-fdid" placeholder="0,00" readonly>
-                  </div>
-                </td>
-                <td class="col-label" style="background-color: #fff;">
-                  Valor Total:
-                  <div class="currency-line">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text subtotal-geral" placeholder="0,00" readonly>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <!-- DOCUMENTOS COMPLEMENTARES EMPILHADOS (15 GAVETAS) -->
+      <div class="card" style="padding: 14px; background-color: #f9fbf9; border: 1px solid #dce6dc;">
+        <strong style="color: var(--mpce-verde-escuro); font-size: 13px; display: block; margin-bottom: 12px;">
+          Documentos Complementares deste Item (Cotações, Nota Fiscal, Comprovantes, ISS, Extrato, Conciliação, Relação de Bens e Certidões)
+        </strong>
 
-        <!-- SEÇÃO 2: ESPECIFICAÇÃO TÉCNICA -->
-        <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
-          <div class="box-title"><span class="num">2</span> ESPECIFICAÇÃO TÉCNICA</div>
-          <p class="box-instruction">Descreva detalhadamente as características técnicas, marcas de referência (se houver), modelo, potência, dimensões ou padrões exigidos para o bem ou serviço.</p>
-          <textarea class="auto-grow input-table-textarea" rows="4" placeholder="(Exemplo: Processador i5, 8GB RAM, SSD 256GB, Tela 15.6 polegadas...)"></textarea>
-        </div>
-
-        <!-- SEÇÃO 3: REFERÊNCIA DE META E ETAPA NO PROJETO -->
-        <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
-          <div class="box-title"><span class="num">3</span> REFERÊNCIA DE META E ETAPA NO PROJETO</div>
-          <p class="box-instruction">Indique a qual meta, resultado esperado ou etapa do projeto esta aquisição está vinculada.</p>
-          <textarea class="auto-grow input-table-textarea" rows="3" placeholder="(Exemplo: Vinculado ao Objetivo Específico 1, Resultado Esperado 2...)"></textarea>
-        </div>
-
-        <!-- SEÇÃO 4: APLICAÇÃO DO BEM/SERVIÇO -->
-        <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
-          <div class="box-title"><span class="num">4</span> APLICAÇÃO DO BEM/SERVIÇO NO PROJETO E APÓS VIGÊNCIA DO INSTRUMENTO LEGAL</div>
-          <p class="box-instruction">Explique a forma de aplicação durante a execução e qual será o destino/utilização do bem após o encerramento do projeto.</p>
-          <textarea class="auto-grow input-table-textarea" rows="4" placeholder="(Exemplo: O equipamento continuará sendo utilizado pela associação nas atividades comunitárias...)"></textarea>
-        </div>
-
-        <!-- SEÇÃO 5: METODOLOGIA -->
-        <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
-          <div class="box-title"><span class="num">5</span> METODOLOGIA</div>
-          <p class="box-instruction">Descreva a metodologia de seleção, cotação de preços ou forma de contratação/aquisição adotada.</p>
-          <textarea class="auto-grow input-table-textarea" rows="4" placeholder="(Exemplo: Serão realizadas pelo menos 3 cotações de preços no mercado local...)"></textarea>
-        </div>
-
-        <!-- SEÇÃO 6: RESPONSÁVEL PELO BEM/SERVIÇO -->
-        <div class="form-table-container" style="margin-top: 20px; padding: 8px;">
-          <div class="box-title"><span class="num">6</span> RESPONSÁVEL PELO BEM/SERVIÇO</div>
-          <p class="box-instruction">Indique o nome, cargo e contato do responsável direto pela guarda, controle e gestão deste bem/serviço.</p>
-          <textarea class="auto-grow input-table-textarea" rows="3" placeholder="(Exemplo: João da Silva - Coordenador Administrativo...)"></textarea>
-        </div>
-
-        <!-- SEÇÃO 7: ORÇAMENTO DETALHADO -->
-        <div class="form-table-container" style="margin-top: 20px;">
-          <div class="table-header-title text-left" style="padding-left: 8px;">7. ORÇAMENTO DETALHADO (preços praticados no mercado)</div>
-
-          <table class="form-table budget-table">
-            <thead>
-              <tr>
-                <th style="width: 8%; text-align: center;">Nº</th>
-                <th style="width: 37%;">Empresa (nome)</th>
-                <th style="width: 20%; text-align: center;">CNPJ</th>
-                <th style="width: 17%; text-align: center;">Telefone</th>
-                <th style="width: 18%; text-align: center;">Cotação (R$)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="text-center bold-text">1</td>
-                <td><input type="text" class="input-table-clean" placeholder="Nome da empresa 1..."></td>
-                <td><input type="text" class="input-table-clean center-text cnpj-input" maxlength="18" placeholder="00.000.000/0000-00"></td>
-                <td><input type="text" class="input-table-clean center-text" placeholder="(00) 0000-0000"></td>
-                <td>
-                  <div class="currency-line" style="justify-content: center;">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text currency-cotacao" placeholder="0,00" style="width: 80px;">
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td class="text-center bold-text">2</td>
-                <td><input type="text" class="input-table-clean" placeholder="Nome da empresa 2..."></td>
-                <td><input type="text" class="input-table-clean center-text cnpj-input" maxlength="18" placeholder="00.000.000/0000-00"></td>
-                <td><input type="text" class="input-table-clean center-text" placeholder="(00) 0000-0000"></td>
-                <td>
-                  <div class="currency-line" style="justify-content: center;">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text currency-cotacao" placeholder="0,00" style="width: 80px;">
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td class="text-center bold-text">3</td>
-                <td><input type="text" class="input-table-clean" placeholder="Nome da empresa 3..."></td>
-                <td><input type="text" class="input-table-clean center-text cnpj-input" maxlength="18" placeholder="00.000.000/0000-00"></td>
-                <td><input type="text" class="input-table-clean center-text" placeholder="(00) 0000-0000"></td>
-                <td>
-                  <div class="currency-line" style="justify-content: center;">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text currency-cotacao" placeholder="0,00" style="width: 80px;">
-                  </div>
-                </td>
-              </tr>
-              <tr class="media-row">
-                <td colspan="4" class="media-label">
-                  <strong>Média</strong>
-                </td>
-                <td class="media-value">
-                  <div class="currency-line" style="justify-content: center;">
-                    <span class="currency-symbol">R$:</span>
-                    <input type="text" class="bold-text currency-media" readonly>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- INSTRUÇÕES PARA PREENCHIMENTO -->
-      <section class="form-section" style="margin-bottom: 10px; font-size: 10.5px; line-height: 1.4;">
-        <div style="font-weight: bold; text-transform: uppercase; margin-bottom: 6px;">
-          INSTRUÇÕES PARA PREENCHIMENTO:
-        </div>
-        <p style="margin: 4px 0; text-align: justify;">O item 1 se presta à apresentação dos bens/serviços a serem adquiridos para realização do projeto.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>1.1. Bens/Serviços.</strong> Discrimine os bens/serviços a serem adquiridos.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>1.1.1 Recursos Contrapartida (C1).</strong> Apresente o valor a ser desembolsado pela instituição na aquisição dos bens/serviços, caso haja.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>1.1.2 Recursos FDID.</strong> Apresente o valor solicitado ao FDID para a aquisição dos bens/serviços.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>1.1.3 Valor Total.</strong> Apresente o valor total dos bens/serviços, os quais deverão ser obtidos através de pesquisa de preços junto ao mercado local.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>1.1.4 Justificativa da aquisição do bem/serviço.</strong> Justifique a necessidade da aquisição dos bens/serviços a serem adquiridos.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>1.1.5 Utilização do bem/serviço nas atividades.</strong> Relacione as atividades e os respectivos períodos de tempo em que os bens/serviços serão utilizados.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>1.2. Subtotal Despesas de Capital - Bens/Serviços.</strong> Apresente a soma dos valores a serem utilizados na aquisição de bens/serviços.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>2. ESPECIFICAÇÃO TÉCNICA.</strong> Explanar, detalhadamente, todas as especificações técnicas dos bens a serem adquiridos.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>3. REFERÊNCIA DE META E ETAPA NO PROJETO.</strong> Explanar, detalhadamente, todas as metas, definindo em qual etapa do projeto o bem/serviço será utilizado.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>4. APLICAÇÃO DO BEM/SERVIÇO NO PROJETO E APÓS VIGÊNCIA DO INSTRUMENTO LEGAL.</strong> Explanar, detalhadamente, a aplicação dos bens/serviços, durante a vigência da parceria, assim como sua destinação e utilização após o encerramento do instrumento legal.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>5. METODOLOGIA.</strong> Explicitar forma de aquisição, regulamentos e normas internas e externas a serem seguidas, se haverá assistência técnica para treinamentos, modalidade e tipo de licitação proposta, se alguém acompanhará a execução dos trabalhos, etc., aqui também deve ser relacionado se o próprio órgão realizará o certame ou se outro.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>6. RESPONSÁVEL PELO BEM/SERVIÇO.</strong> Indicar representante responsável pelos bens/serviços adquiridos por meio do projeto.</p>
-        <p style="margin: 4px 0; text-align: justify;"><strong>7. ORÇAMENTO DETALHADO (preços praticados no mercado).</strong> Explanar, detalhadamente, as cotações, objetivando apresentar a média dos valores aplicados no mercado.</p>
-      </section>
-    </div>
-
-    <!-- BOTÃO DE SALVAR AGORA FICA AQUI EMBAIXO DA FOLHA DO ANEXO 3 -->
-    <div class="card" style="padding: 14px 16px; margin-bottom: 14px; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
-      <button
-        type="button"
-        class="btn btn-primario"
-        onclick="salvarTermoReferenciaBloco('<%= itemKey %>', this)"
-      >
-        💾 <%= item ? 'Salvar Alterações neste Termo (Anexo 3)' : 'Salvar Termo de Referência (Anexo 3)' %>
-      </button>
-    </div>
-
-    <!-- GAVETAS DE DOCUMENTOS COMPROBATÓRIOS DESTE TERMO (EXIBIDAS APÓS SALVAR) -->
-    <% if (item) { %>
-      <section class="card" style="margin-bottom: 0;">
-        <div class="card-header">
-          <h2>Documentos Comprobatórios — <%= tituloBloco %></h2>
-          <span style="font-size: 12px; color: var(--texto-secundario);">Formatos: .pdf, .png, .jpg (Máx. 10MB)</span>
-        </div>
-
-        <!-- GAVETA 1: PESQUISA DE PREÇOS / COTAÇÕES -->
-        <div class="gaveta-upload">
-          <div class="gaveta-titulo">
-            <span>Pesquisa de Preços / Cotações (Mínimo 3):</span>
-          </div>
-
-          <% [1, 2, 3].forEach(num => {
-            const chave = 'cotacao_' + num;
-            const doc = mapaAnexosBloco[chave];
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <% gavetasComplementares.forEach((gaveta) => { 
+            const gavetaBoxId = `gaveta-preview-${item.id}-${gaveta.tipo}`;
+            const validadeInputId = `validade-${item.id}-${gaveta.tipo}`;
           %>
-            <div class="linha-cotacao-individual">
-              <div class="cotacao-info-simples">
-                <span id="check_<%= item.id %>_<%= chave %>" class="badge-doc <%= doc ? 'badge-ok' : 'badge-pendente' %>">
-                  <%= doc ? '✓' : '!' %>
-                </span>
-                <strong>Cotação <%= num %></strong>
-                <span id="nome_<%= item.id %>_<%= chave %>" style="color: var(--texto-secundario); font-size: 12.5px;">
-                  <%= doc ? doc.nome_original : 'Nenhum ficheiro anexado' %>
-                </span>
+            <div id="gaveta-card-<%= item.id %>-<%= gaveta.tipo %>" style="background: #fff; padding: 12px 14px; border: 1px solid #dfe5df; border-radius: 6px; border-left: 3px solid <%= gaveta.arq ? 'var(--mpce-verde-principal)' : '#ccc' %>;">
+              <!-- Cabeçalho da Gaveta -->
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <strong style="font-size: 13px; color: var(--mpce-verde-escuro);"><%= gaveta.titulo %></strong>
+                    <% if (gaveta.arq) { %>
+                      <span class="badge-doc badge-ok">Enviado</span>
+                    <% } else { %>
+                      <span class="badge-doc badge-pendente">Pendente</span>
+                    <% } %>
+                  </div>
+
+                  <div style="font-size: 12px; margin-top: 4px;">
+                    <% if (gaveta.arq) { %>
+                      <a href="<%= gaveta.url %>" target="_blank" style="font-weight: 600; color: var(--mpce-verde-escuro);">
+                        <%= gaveta.arq.nome_original %>
+                      </a>
+                      <% if (gaveta.dataValFmt) { %>
+                        <span style="color: var(--texto-secundario); margin-left: 8px;">(Validade: <%= gaveta.dataValFmt.split('-').reverse().join('/') %>)</span>
+                      <% } %>
+                    <% } else { %>
+                      <span style="color: var(--texto-secundario);">
+                        <%= gaveta.isCertidao ? 'Informe a data de validade da certidão e anexe o documento.' : 'Nenhum documento anexado nesta gaveta.' %>
+                      </span>
+                    <% } %>
+                  </div>
+                </div>
+
+                <!-- Botões da Gaveta -->
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <% if (gaveta.isCertidao) { %>
+                    <label style="font-size: 11px; color: var(--texto-secundario); display: flex; align-items: center; gap: 4px; margin: 0;">
+                      Validade:
+                      <input
+                        type="date"
+                        id="<%= validadeInputId %>"
+                        value="<%= gaveta.dataValFmt %>"
+                        style="padding: 4px 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px;"
+                      />
+                    </label>
+                  <% } %>
+
+                  <label class="btn btn-primario btn-sm" style="cursor: pointer; margin: 0;">
+                    <%= gaveta.arq ? 'Substituir Arquivo' : '📎 Anexar Documento' %>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                      style="display: none;"
+                      onchange="enviarGavetaItem(this, '<%= item.id %>', '<%= gaveta.tipo %>', <%= gaveta.isCertidao ? `'${validadeInputId}'` : 'null' %>)"
+                    />
+                  </label>
+
+                  <% if (gaveta.arq) { %>
+                    <button
+                      type="button"
+                      class="btn btn-secundario btn-sm"
+                      onclick="alternarPreviewGaveta('<%= gavetaBoxId %>', this)"
+                    >
+                      ▼ Expandir Documento
+                    </button>
+                  <% } %>
+                </div>
               </div>
 
-              <div class="cotacao-acoes">
-                <input
-                  type="number"
-                  step="0.01"
-                  id="valor_<%= item.id %>_<%= chave %>"
-                  class="form-control"
-                  style="width: 120px; padding: 4px 8px; font-size: 12px;"
-                  placeholder="Valor (R$)"
-                  value="<%= doc && doc.valor_cotacao ? doc.valor_cotacao : '' %>"
-                />
-                <% if (doc && doc.caminho_arquivo) { %>
-                  <a href="/<%= doc.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">
-                    Visualizar
-                  </a>
-                <% } %>
-                <input type="file" id="file_<%= item.id %>_<%= chave %>" class="input-anexo-dedicado" data-item-id="<%= item.id %>" data-tipo-anexo="<%= chave %>" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
-                <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('<%= item.id %>', '<%= chave %>')">
-                  &#8679; Upload Cotação <%= num %>
-                </button>
-              </div>
+              <!-- Área Expansível com o Visualizador do Arquivo da Gaveta -->
+              <% if (gaveta.arq) { 
+                const extG = gaveta.arq.nome_original.split('.').pop().toLowerCase();
+              %>
+                <div id="<%= gavetaBoxId %>" style="display: none; margin-top: 12px; border-top: 1px solid #eee; padding-top: 12px;">
+                  <% if (extG === 'pdf') { %>
+                    <iframe src="<%= gaveta.url %>" style="width: 100%; height: 680px; border: 1px solid #ccc; border-radius: 6px;"></iframe>
+                  <% } else if (['png', 'jpg', 'jpeg'].includes(extG)) { %>
+                    <div style="text-align: center;">
+                      <img src="<%= gaveta.url %>" alt="<%= gaveta.titulo %>" style="max-width: 100%; max-height: 680px; border: 1px solid #ccc; border-radius: 6px;" />
+                    </div>
+                  <% } else { %>
+                    <div style="padding: 14px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; text-align: center;">
+                      <p style="margin-bottom: 8px;">Arquivo <strong><%= gaveta.arq.nome_original %></strong> anexado.</p>
+                      <a href="<%= gaveta.url %>" target="_blank" class="btn btn-primario btn-sm">⬇ Baixar / Abrir Documento</a>
+                    </div>
+                  <% } %>
+                </div>
+              <% } %>
             </div>
           <% }) %>
         </div>
-
-        <!-- GAVETA 2: DOCUMENTO FISCAL -->
-        <% const docNf = mapaAnexosBloco['nota_fiscal']; %>
-        <div class="gaveta-upload">
-          <div class="gaveta-titulo">
-            <span>Documento Fiscal (NF-e / NFS-e / DANFE):</span>
-            <div class="cotacao-acoes">
-              <% if (docNf && docNf.caminho_arquivo) { %>
-                <a href="/<%= docNf.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">Visualizar</a>
-              <% } %>
-              <input type="file" id="file_<%= item.id %>_nota_fiscal" class="input-anexo-dedicado" data-item-id="<%= item.id %>" data-tipo-anexo="nota_fiscal" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
-              <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('<%= item.id %>', 'nota_fiscal')">
-                &#8679; Upload
-              </button>
-            </div>
-          </div>
-          <div style="font-size: 12.5px;">
-            <span id="check_<%= item.id %>_nota_fiscal" class="badge-doc <%= docNf ? 'badge-ok' : 'badge-pendente' %>"><%= docNf ? '✓' : '!' %></span>
-            <span id="nome_<%= item.id %>_nota_fiscal"><%= docNf ? docNf.nome_original : 'Aguardando anexo da Nota Fiscal' %></span>
-          </div>
-        </div>
-
-        <!-- GAVETA 3: COMPROVANTE BANCÁRIO DE PAGAMENTO -->
-        <% const docPgto = mapaAnexosBloco['comprovante_pagamento']; %>
-        <div class="gaveta-upload">
-          <div class="gaveta-titulo">
-            <span>Comprovante Bancário de Pagamento (Débito da Conta do Projeto):</span>
-            <div class="cotacao-acoes">
-              <% if (docPgto && docPgto.caminho_arquivo) { %>
-                <a href="/<%= docPgto.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">Visualizar</a>
-              <% } %>
-              <input type="file" id="file_<%= item.id %>_comprovante_pagamento" class="input-anexo-dedicado" data-item-id="<%= item.id %>" data-tipo-anexo="comprovante_pagamento" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
-              <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('<%= item.id %>', 'comprovante_pagamento')">
-                &#8679; Upload
-              </button>
-            </div>
-          </div>
-          <div style="font-size: 12.5px;">
-            <span id="check_<%= item.id %>_comprovante_pagamento" class="badge-doc <%= docPgto ? 'badge-ok' : 'badge-pendente' %>"><%= docPgto ? '✓' : '!' %></span>
-            <span id="nome_<%= item.id %>_comprovante_pagamento"><%= docPgto ? docPgto.nome_original : 'Aguardando comprovante TED / PIX / OB' %></span>
-          </div>
-        </div>
-
-        <!-- GAVETA 4: CERTIDÕES NEGATIVAS DO FORNECEDOR -->
-        <div class="gaveta-upload">
-          <div class="gaveta-titulo">
-            <span>Certidões Negativas do Fornecedor (Válidas na Data do Pagamento):</span>
-          </div>
-
-          <%
-            const certidoes = [
-              { chave: 'certidao_federal', label: 'Certidão Federal (União)' },
-              { chave: 'certidao_estadual', label: 'Certidão Estadual (SEFAZ)' },
-              { chave: 'certidao_municipal', label: 'Certidão Municipal' },
-              { chave: 'certidao_fgts', label: 'Certidão FGTS' },
-              { chave: 'certidao_cndt', label: 'CNDT Trabalhista' }
-            ];
-          %>
-
-          <% certidoes.forEach(cert => { const cDoc = mapaAnexosBloco[cert.chave]; %>
-            <div class="linha-cotacao-individual">
-              <div class="cotacao-info-simples">
-                <span id="check_<%= item.id %>_<%= cert.chave %>" class="badge-doc <%= cDoc ? 'badge-ok' : 'badge-pendente' %>"><%= cDoc ? '✓' : '!' %></span>
-                <strong><%= cert.label %></strong>
-                <span id="nome_<%= item.id %>_<%= cert.chave %>" style="font-size: 12px; color: var(--texto-secundario);">
-                  <%= cDoc ? cDoc.nome_original : 'Pendente' %>
-                </span>
-              </div>
-              <div class="cotacao-acoes">
-                <input
-                  type="date"
-                  id="validade_<%= item.id %>_<%= cert.chave %>"
-                  class="form-control"
-                  style="width: 135px; padding: 3px 6px; font-size: 12px;"
-                  title="Data de validade da certidão"
-                  value="<%= cDoc && cDoc.data_validade ? fmtDataInput(cDoc.data_validade) : '' %>"
-                />
-                <input type="file" id="file_<%= item.id %>_<%= cert.chave %>" class="input-anexo-dedicado" data-item-id="<%= item.id %>" data-tipo-anexo="<%= cert.chave %>" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
-                <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('<%= item.id %>', '<%= cert.chave %>')">
-                  &#8679; Upload
-                </button>
-              </div>
-            </div>
-          <% }) %>
-        </div>
-
-        <!-- GAVETA 5: COMPROVAÇÃO DE EXECUÇÃO FÍSICA -->
-        <% const docEvid = mapaAnexosBloco['evidencia_execucao']; %>
-        <div class="gaveta-upload">
-          <div class="gaveta-titulo">
-            <span>Comprovação de Execução Física (Fotos / Termo de Recebimento / Relatório):</span>
-            <div class="cotacao-acoes">
-              <% if (docEvid && docEvid.caminho_arquivo) { %>
-                <a href="/<%= docEvid.caminho_arquivo.replace(/^.*uploads\//, 'uploads/') %>" target="_blank" class="btn btn-secundario btn-sm">Visualizar</a>
-              <% } %>
-              <input type="file" id="file_<%= item.id %>_evidencia_execucao" class="input-anexo-dedicado" data-item-id="<%= item.id %>" data-tipo-anexo="evidencia_execucao" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" />
-              <button type="button" class="btn btn-secundario btn-sm" onclick="UploadValidacao.abrirSeletor('<%= item.id %>', 'evidencia_execucao')">
-                &#8679; Upload
-              </button>
-            </div>
-          </div>
-          <div style="font-size: 12.5px;">
-            <span id="check_<%= item.id %>_evidencia_execucao" class="badge-doc <%= docEvid ? 'badge-ok' : 'badge-pendente' %>"><%= docEvid ? '✓' : '!' %></span>
-            <span id="nome_<%= item.id %>_evidencia_execucao"><%= docEvid ? docEvid.nome_original : 'Anexe fotos do bem entregue ou lista de presença' %></span>
-          </div>
-        </div>
-      </section>
-    <% } %>
-  </div>
+      </div>
+    </div>
+  <% } %>
 </div>
+
+<script>
+  if (!window._anexo3HandlersRegistrados) {
+    window._anexo3HandlersRegistrados = true;
+
+    window.recarregarMantendoTermoAberto = function(itemId, tipoGaveta) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('abrirItem', itemId);
+      if (tipoGaveta) {
+        url.searchParams.set('abrirGaveta', tipoGaveta);
+      } else {
+        url.searchParams.delete('abrirGaveta');
+      }
+      window.location.href = url.toString();
+    };
+
+    window.alternarBlocoAnexo3 = function(blocoId, btn) {
+      const bloco = document.getElementById(blocoId);
+      if (!bloco) return;
+      const corpo = bloco.querySelector('.corpo-expansivel-anexo-3');
+      if (!corpo) return;
+
+      const estaOculto = corpo.style.display === 'none' || corpo.style.display === '';
+      corpo.style.display = estaOculto ? 'block' : 'none';
+      if (btn) {
+        btn.innerHTML = estaOculto ? '▲ Recolher Anexo 3' : '▼ Expandir Anexo 3';
+      }
+    };
+
+    window.alternarPreviewGaveta = function(boxId, btn) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      const estaOculto = box.style.display === 'none' || box.style.display === '';
+      box.style.display = estaOculto ? 'block' : 'none';
+      if (btn) {
+        btn.innerHTML = estaOculto ? '▲ Recolher Documento' : '▼ Expandir Documento';
+      }
+    };
+
+    window.uploadRapidoAnexo3 = async function(input, prestacaoId, itemIdExistente) {
+      if (!input.files || !input.files[0]) return;
+      const arquivo = input.files[0];
+
+      try {
+        let itemId = itemIdExistente;
+
+        if (!itemId) {
+          const inputTitulo = document.getElementById('titulo-rapido-novo-tr');
+          const tituloDigitado = (inputTitulo && inputTitulo.value.trim())
+            ? inputTitulo.value.trim()
+            : arquivo.name.replace(/\.[^/.]+$/, '');
+
+          const statusNovo = document.getElementById('status-upload-tr-novo');
+          if (statusNovo) statusNovo.innerHTML = '<span style="color: #0056b3;">Registrando Termo de Referência e enviando arquivo...</span>';
+
+          const respCriar = await fetch(`/osc/prestacao/${prestacaoId}/despesa/salvar`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              valor_bruto: 0.01,
+              descricao_detalhada: JSON.stringify({ titulo: tituloDigitado, apenas_arquivo: true })
+            })
+          });
+          const jsonCriar = await respCriar.json();
+          if (!respCriar.ok || !jsonCriar.sucesso) {
+            alert(jsonCriar.mensagem || 'Erro ao registrar o Termo de Referência.');
+            return;
+          }
+          itemId = jsonCriar.itemId;
+        }
+
+        const formData = new FormData();
+        formData.append('tipo_anexo', 'anexo_3');
+        formData.append('arquivo', arquivo);
+
+        const respUpload = await fetch(`/osc/despesa/${itemId}/upload`, {
+          method: 'POST',
+          body: formData
+        });
+        const jsonUpload = await respUpload.json();
+        if (!respUpload.ok || !jsonUpload.sucesso) {
+          alert(jsonUpload.mensagem || 'Erro ao enviar o documento do Anexo 3.');
+          return;
+        }
+
+        window.location.href = `/osc/prestacao/${prestacaoId}/despesas?abrirItem=${itemId}`;
+      } catch (err) {
+        console.error(err);
+        alert('Falha de comunicação ao anexar o documento do Anexo 3.');
+      }
+    };
+
+    window.enviarGavetaItem = async function(input, itemId, tipoAnexo, validadeInputId) {
+      if (!input.files || !input.files[0]) return;
+
+      const formData = new FormData();
+      formData.append('tipo_anexo', tipoAnexo);
+
+      if (validadeInputId) {
+        const inputVal = document.getElementById(validadeInputId);
+        const dataVal = inputVal ? inputVal.value : '';
+        if (!dataVal) {
+          alert('Por favor, informe a data de validade impressa na certidão antes de anexar o arquivo.');
+          input.value = '';
+          if (inputVal) inputVal.focus();
+          return;
+        }
+        formData.append('data_validade_certidao', dataVal);
+      }
+
+      formData.append('arquivo', input.files[0]);
+
+      try {
+        const resp = await fetch(`/osc/despesa/${itemId}/upload`, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          body: formData
+        });
+        const texto = await resp.text();
+        let json;
+        try {
+          json = JSON.parse(texto);
+        } catch (_) {
+          alert(`Erro do servidor (${resp.status}): ${texto.substring(0, 200)}`);
+          input.value = '';
+          return;
+        }
+
+        if (!resp.ok || !json.sucesso) {
+          alert(json.mensagem || 'Erro ao anexar documento.');
+          input.value = '';
+          return;
+        }
+
+        window.recarregarMantendoTermoAberto(itemId, tipoAnexo);
+      } catch (err) {
+        console.error(err);
+        alert('Falha de rede ao enviar arquivo: ' + err.message);
+      }
+    };
+
+    window.excluirBlocoAnexo3 = async function(itemId) {
+      if (!confirm('Deseja realmente excluir este Termo de Referência e seus arquivos anexados?')) return;
+      try {
+        const resp = await fetch(`/osc/despesa/${itemId}/excluir`, { method: 'POST' });
+        const json = await resp.json();
+        if (!resp.ok || !json.sucesso) {
+          alert(json.mensagem || 'Erro ao excluir.');
+          return;
+        }
+        const url = new URL(window.location.href);
+        url.searchParams.delete('abrirItem');
+        url.searchParams.delete('abrirGaveta');
+        window.location.href = url.toString();
+      } catch (err) {
+        console.error(err);
+        alert('Erro de comunicação ao excluir.');
+      }
+    };
+
+    // Ao carregar a página, reabre automaticamente o Termo de Referência (e rola até a gaveta recém-anexada)
+    document.addEventListener('DOMContentLoaded', function() {
+      const params = new URLSearchParams(window.location.search);
+      const abrirItem = params.get('abrirItem');
+      const abrirGaveta = params.get('abrirGaveta');
+
+      if (abrirItem) {
+        const blocoId = `bloco-item-${abrirItem}`;
+        const bloco = document.getElementById(blocoId);
+        if (bloco) {
+          const btnToggle = bloco.querySelector('.btn-toggle-anexo-3');
+          window.alternarBlocoAnexo3(blocoId, btnToggle);
+
+          if (abrirGaveta) {
+            const cardGaveta = document.getElementById(`gaveta-card-${abrirItem}-${abrirGaveta}`);
+            if (cardGaveta) {
+              setTimeout(() => {
+                cardGaveta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 100);
+            }
+          } else {
+            setTimeout(() => {
+              bloco.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+          }
+        }
+      }
+    });
+  }
+</script>
