@@ -28,12 +28,12 @@ const despesaController = {
   },
 
   /**
-   * 2. Exibe a tela de Lançamento de Despesa e Comprovantes (com gavetas individuais)
+   * 2. Exibe a tela de Lançamento de Despesa e Comprovantes (com múltiplos Anexos 3 empilhados)
    */
   async exibirFormularioDespesa(req, res) {
     try {
       const { prestacaoId } = req.params;
-      const { itemId } = req.query;
+      const { itemId, novo } = req.query;
 
       const prestacao = await ParceriaModel.buscarPrestacaoPorId(prestacaoId);
       if (!prestacao) {
@@ -43,14 +43,21 @@ const despesaController = {
       }
 
       const rubricas = await ParceriaModel.listarRubricasComSaldos(prestacao.parceria_id);
-      const itensLancados = await DespesaModel.listarPorPrestacao(prestacaoId);
-      const resumoParcela = despesaController._calcularResumoParcela(prestacao, itensLancados);
+      const itensBase = await DespesaModel.listarPorPrestacao(prestacaoId);
+      const resumoParcela = despesaController._calcularResumoParcela(prestacao, itensBase);
+
+      // Carrega detalhes e anexos de cada item já salvo para exibir empilhados na tela
+      const itensCompletos = [];
+      for (const it of itensBase) {
+        const detalhe = await DespesaModel.buscarDetalhesCompletos(it.id);
+        itensCompletos.push(detalhe || { ...it, anexos: [] });
+      }
 
       let despesaAtual = null;
       let mensagensDiligencia = [];
 
       if (itemId) {
-        despesaAtual = await DespesaModel.buscarDetalhesCompletos(itemId);
+        despesaAtual = itensCompletos.find((i) => String(i.id) === String(itemId)) || null;
         mensagensDiligencia = await AuditoriaModel.listarMensagensItem(itemId);
       }
 
@@ -58,9 +65,10 @@ const despesaController = {
         usuario: req.session?.usuario || { nome: 'Coordenadora OSC', perfil: 'OSC' },
         prestacao,
         rubricas,
-        itensLancados,
+        itensLancados: itensCompletos,
         resumoParcela,
         despesaAtual,
+        exibirNovoFormulario: novo === '1' || itensCompletos.length === 0,
         mensagensDiligencia
       });
     } catch (error) {
@@ -71,6 +79,9 @@ const despesaController = {
 
   /**
    * 3. Salva ou atualiza os dados principais da despesa (NF, Credor, Valores e Retenções)
+   */
+  /**
+   * 3. Salva ou atualiza os dados principais da despesa (Formulário tradicional ou Folha Anexo 3)
    */
   async salvarDadosDespesa(req, res) {
     try {
@@ -104,7 +115,11 @@ const despesaController = {
         });
       }
 
-      if (prestacao.data_repasse && new Date(data_pagamento) < new Date(prestacao.data_repasse)) {
+      const hojeIso = new Date().toISOString().split('T')[0];
+      const dataPgtoFinal = data_pagamento || prestacao.data_repasse || hojeIso;
+      const dataEmissaoFinal = data_emissao || dataPgtoFinal;
+
+      if (prestacao.data_repasse && data_pagamento && new Date(data_pagamento) < new Date(prestacao.data_repasse)) {
         return res.status(400).json({
           sucesso: false,
           mensagem: 'A data de pagamento não pode ser anterior à data de crédito da parcela na conta do projeto.'
@@ -123,34 +138,35 @@ const despesaController = {
       if (valorLiquido <= 0) {
         return res.status(400).json({
           sucesso: false,
-          mensagem: 'O valor líquido a pagar deve ser maior que zero.'
+          mensagem: 'Informe o valor em Recursos FDID (item 1.1.2) maior que zero antes de salvar.'
         });
       }
 
       if (rubrica_id && categoria_manual !== 'IMPOSTO_RETIDO') {
         const rubrica = await ParceriaModel.buscarRubricaPorId(rubrica_id);
-        const saldoDisponivel = Number(rubrica.saldo_financeiro || 0);
-
-        if (bruto > saldoDisponivel + 0.01) {
-          return res.status(400).json({
-            sucesso: false,
-            mensagem: `O valor bruto (R$ ${bruto.toFixed(2)}) ultrapassa o saldo disponível da rubrica (R$ ${saldoDisponivel.toFixed(2)}).`
-          });
+        if (rubrica) {
+          const saldoDisponivel = Number(rubrica.saldo_financeiro || 0);
+          if (bruto > saldoDisponivel + 0.01) {
+            return res.status(400).json({
+              sucesso: false,
+              mensagem: `O valor bruto (R$ ${bruto.toFixed(2)}) ultrapassa o saldo disponível da rubrica (R$ ${saldoDisponivel.toFixed(2)}).`
+            });
+          }
         }
       }
 
       const dadosSalvar = {
         prestacao_id: prestacaoId,
         rubrica_id: rubrica_id || null,
-        categoria_manual,
-        credor_nome: credor_nome.trim(),
-        credor_cpf_cnpj: credor_cpf_cnpj.replace(/\D/g, ''),
+        categoria_manual: categoria_manual || 'EQUIPAMENTO',
+        credor_nome: (credor_nome || 'A definir (Termo de Referência)').trim(),
+        credor_cpf_cnpj: (credor_cpf_cnpj || '00000000000000').replace(/\D/g, ''),
         fornecedor_mei: isMei ? 1 : 0,
-        tipo_documento,
-        numero_documento: numero_documento.trim(),
-        data_emissao,
-        forma_pagamento,
-        data_pagamento,
+        tipo_documento: tipo_documento || 'NF',
+        numero_documento: (numero_documento || 'TR-ANEXO-3').trim(),
+        data_emissao: dataEmissaoFinal,
+        forma_pagamento: forma_pagamento || 'OB',
+        data_pagamento: dataPgtoFinal,
         quantidade_executada: parseFloat(quantidade_executada || 1),
         valor_bruto: bruto,
         valor_iss_retido: iss,
@@ -170,7 +186,7 @@ const despesaController = {
 
       return res.json({
         sucesso: true,
-        mensagem: 'Dados da despesa salvos com sucesso.',
+        mensagem: 'Termo de Referência (Anexo 3) salvo com sucesso!',
         itemId: idSalvo,
         calculo: {
           valor_bruto: bruto,
@@ -182,11 +198,10 @@ const despesaController = {
       console.error('[despesaController.salvarDadosDespesa] Erro:', error);
       return res.status(500).json({
         sucesso: false,
-        mensagem: 'Erro interno ao salvar os dados da despesa.'
+        mensagem: 'Erro interno ao salvar os dados do Termo de Referência.'
       });
     }
   },
-
   /**
    * 4. Upload individual para cada gaveta obrigatória
    */

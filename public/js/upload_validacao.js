@@ -1,8 +1,5 @@
 /**
- * SISPC-FDID | Upload Dedicado por Gaveta e Validação Pré-Envio
- * - Gerencia os botões individuais de Upload (Cotação 1, Cotação 2, Cotação 3, NF, Comprovante, 5 Certidões, Fotos)
- * - Valida tamanho máximo (10MB) e extensões permitidas (.pdf, .png, .jpg, .jpeg)
- * - Valida validade das certidões negativas frente à data de pagamento
+ * SISPC-FDID | Upload Dedicado por Gaveta (Suporte a Múltiplos Anexos 3 Empilhados)
  */
 
 const UploadValidacao = {
@@ -14,10 +11,14 @@ const UploadValidacao = {
   },
 
   /**
-   * Aciona o seletor de ficheiro oculto correspondente à gaveta clicada
+   * Aciona o seletor de ficheiro oculto correspondente ao item e gaveta clicados
    */
-  abrirSeletor(tipoAnexo) {
-    const inputFile = document.getElementById(`file_${tipoAnexo}`);
+  abrirSeletor(itemId, tipoAnexo) {
+    if (!itemId) {
+      alert('Salve este Termo de Referência (Anexo 3) primeiro clicando no botão verde logo abaixo.');
+      return;
+    }
+    const inputFile = document.getElementById(`file_${itemId}_${tipoAnexo}`);
     if (inputFile) {
       inputFile.click();
     }
@@ -35,10 +36,10 @@ const UploadValidacao = {
         if (!arquivo) return;
 
         const tipoAnexo = input.dataset.tipoAnexo;
-        const itemId = document.getElementById('item_id')?.value;
+        const itemId = input.dataset.itemId;
 
         if (!itemId) {
-          alert('Salve os dados principais da despesa primeiro antes de anexar os comprovantes.');
+          alert('Salve o Termo de Referência (Anexo 3) primeiro antes de anexar os comprovantes.');
           input.value = '';
           return;
         }
@@ -62,8 +63,8 @@ const UploadValidacao = {
 
         let dataValidadeCertidao = '';
         if (tiposCertidao.includes(tipoAnexo)) {
-          dataValidadeCertidao = document.getElementById(`validade_${tipoAnexo}`)?.value || '';
-          const dataPagamento = document.getElementById('data_pagamento')?.value || '';
+          dataValidadeCertidao = document.getElementById(`validade_${itemId}_${tipoAnexo}`)?.value || '';
+          const dataPagamento = document.getElementById(`data_pagamento_${itemId}`)?.value || '';
 
           if (!dataValidadeCertidao) {
             alert('Informe a data de validade da certidão antes de anexar o ficheiro.');
@@ -82,8 +83,8 @@ const UploadValidacao = {
         let valorCotacao = '';
         let fornecedorCotacao = '';
         if (['cotacao_1', 'cotacao_2', 'cotacao_3'].includes(tipoAnexo)) {
-          valorCotacao = document.getElementById(`valor_${tipoAnexo}`)?.value || '';
-          fornecedorCotacao = document.getElementById(`fornecedor_${tipoAnexo}`)?.value || '';
+          valorCotacao = document.getElementById(`valor_${itemId}_${tipoAnexo}`)?.value || '';
+          fornecedorCotacao = document.getElementById(`fornecedor_${itemId}_${tipoAnexo}`)?.value || '';
         }
 
         await this.enviarParaServidor({
@@ -100,9 +101,6 @@ const UploadValidacao = {
     });
   },
 
-  /**
-   * Valida extensão e limite de 10 MB no navegador
-   */
   validarArquivoLocal(arquivo) {
     const partes = arquivo.name.split('.');
     const extensao = partes.length > 1 ? partes.pop().toLowerCase() : '';
@@ -124,9 +122,6 @@ const UploadValidacao = {
     return { valido: true };
   },
 
-  /**
-   * Envia o ficheiro via Fetch API (FormData) e atualiza visualmente a gaveta
-   */
   async enviarParaServidor({
     itemId,
     tipoAnexo,
@@ -142,11 +137,6 @@ const UploadValidacao = {
     if (fornecedorCotacao) formData.append('fornecedor_cotacao', fornecedorCotacao);
     if (dataValidadeCertidao) formData.append('data_validade_certidao', dataValidadeCertidao);
 
-    const statusSpan = document.getElementById(`status_${tipoAnexo}`);
-    if (statusSpan) {
-      statusSpan.textContent = 'A enviar...';
-    }
-
     try {
       const resposta = await fetch(`/osc/despesa/${itemId}/upload`, {
         method: 'POST',
@@ -157,13 +147,11 @@ const UploadValidacao = {
 
       if (!resposta.ok || !resultado.sucesso) {
         alert(resultado.mensagem || 'Erro ao anexar documento.');
-        if (statusSpan) statusSpan.textContent = 'Pendente';
         return;
       }
 
-      // Atualiza visualmente a linha da gaveta para Concluído (Verde)
-      const checkIcon = document.getElementById(`check_${tipoAnexo}`);
-      const nomeArquivoEl = document.getElementById(`nome_${tipoAnexo}`);
+      const checkIcon = document.getElementById(`check_${itemId}_${tipoAnexo}`);
+      const nomeArquivoEl = document.getElementById(`nome_${itemId}_${tipoAnexo}`);
 
       if (checkIcon) {
         checkIcon.className = 'badge-doc badge-ok';
@@ -174,13 +162,8 @@ const UploadValidacao = {
         nomeArquivoEl.textContent = arquivo.name;
       }
 
-      if (statusSpan) {
-        statusSpan.textContent = 'Anexado';
-      }
-
-      // Atualiza barra de progresso da despesa se o servidor retornar o checklist
       if (resultado.statusChecklist) {
-        this.atualizarBarraProgressoDespesa(resultado.statusChecklist);
+        this.atualizarBarraProgressoDespesa(itemId, resultado.statusChecklist);
       }
     } catch (error) {
       console.error('[UploadValidacao] Erro no upload:', error);
@@ -188,10 +171,7 @@ const UploadValidacao = {
     }
   },
 
-  /**
-   * Atualiza o painel lateral de progresso da despesa atual
-   */
-  atualizarBarraProgressoDespesa(status) {
+  atualizarBarraProgressoDespesa(itemId, status) {
     let etapasConcluidas = 0;
     if (status.qtdCotacoes >= 3) etapasConcluidas++;
     if (status.temNotaFiscal) etapasConcluidas++;
@@ -199,8 +179,8 @@ const UploadValidacao = {
     if (status.certidoesCompletas) etapasConcluidas++;
 
     const percentual = Math.round((etapasConcluidas / 4) * 100);
-    const barra = document.getElementById('barra_progresso_despesa');
-    const texto = document.getElementById('texto_progresso_despesa');
+    const barra = document.getElementById(`barra_progresso_${itemId}`);
+    const texto = document.getElementById(`texto_progresso_${itemId}`);
 
     if (barra) barra.style.width = `${percentual}%`;
     if (texto) {
